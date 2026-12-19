@@ -70,7 +70,7 @@ class OfficeController extends Controller
     {
         $divisions = Division::query()
             ->where('project_id', $project->id)
-            ->with(['aiAgent'])
+            ->with(['aiAgent', 'aiAgents'])
             ->withCount([
                 'tasks as total_tasks',
                 'tasks as completed_tasks' => fn ($q) => $q->where('status', 'selesai'),
@@ -85,8 +85,25 @@ class OfficeController extends Controller
         $progressPct = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100, 1) : 0;
 
         $rooms = $divisions->map(function (Division $div): array {
-            $agent = $div->aiAgent;
+            $agentsCollection = $div->aiAgents;
+            $agent = $agentsCollection->first() ?? $div->aiAgent;
             $pct = $div->total_tasks > 0 ? round(($div->completed_tasks / $div->total_tasks) * 100, 1) : 0;
+
+            $formatAgent = fn ($a): array => [
+                'id' => $a->id,
+                'name' => $a->name,
+                'slug' => $a->slug,
+                'role_title' => $a->role_title,
+                'tagline' => $a->tagline,
+                'avatar_color' => $a->avatar_color,
+                'status' => $a->status,
+                'status_label' => $a->statusLabel(),
+                'is_coordinator' => $a->is_coordinator,
+                'current_activity' => $a->current_activity,
+                'capabilities' => $a->capabilities ?? [],
+                'quick_actions' => $a->quick_actions ?? [],
+                'chat_url' => route('agents.chat', $a->slug),
+            ];
 
             return [
                 'id' => $div->id,
@@ -109,21 +126,9 @@ class OfficeController extends Controller
                     'blocked' => $div->blocked_tasks,
                     'percent' => $pct,
                 ],
-                'agent' => $agent ? [
-                    'id' => $agent->id,
-                    'name' => $agent->name,
-                    'slug' => $agent->slug,
-                    'role_title' => $agent->role_title,
-                    'tagline' => $agent->tagline,
-                    'avatar_color' => $agent->avatar_color,
-                    'status' => $agent->status,
-                    'status_label' => $agent->statusLabel(),
-                    'is_coordinator' => $agent->is_coordinator,
-                    'current_activity' => $agent->current_activity,
-                    'capabilities' => $agent->capabilities ?? [],
-                    'quick_actions' => $agent->quick_actions ?? [],
-                    'chat_url' => route('agents.chat', $agent->slug),
-                ] : null,
+                'agents_count' => $agentsCollection->count(),
+                'agent' => $agent ? $formatAgent($agent) : null,
+                'agents' => $agentsCollection->map($formatAgent)->values()->all(),
             ];
         })->values()->all();
 
