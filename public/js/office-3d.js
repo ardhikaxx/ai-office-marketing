@@ -363,9 +363,12 @@ export function initOffice3D(config) {
         topBeam.position.set(room.x, 2.45, room.z + (isNorth ? roomD / 2 : -roomD / 2));
         roomGroup.add(topBeam);
 
-        // Floating 3D Room Nameplate Sign (crisp & readable from both Isometric and First-Person POV)
-        const agentName = room.agent ? room.agent.name : 'AI Agent';
-        const signFaceMat = new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, agentName, room.color_hex || '#3B82F6') });
+        // Floating 3D Room Nameplate Sign (shows lead agent or multi-agent count cleanly)
+        const roomAgents = (room.agents && room.agents.length > 0) ? room.agents : (room.agent ? [room.agent] : []);
+        const leadAgentName = roomAgents.length > 1
+            ? `${roomAgents.length} AI Agent Aktif`
+            : (roomAgents[0]?.name || 'AI Agent');
+        const signFaceMat = new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, leadAgentName, room.color_hex || '#3B82F6') });
         const signSideMat = new THREE.MeshStandardMaterial({ color: 0x0d1426, roughness: 0.5 });
         const signMesh = new THREE.Mesh(
             new THREE.BoxGeometry(4.6, 1.25, 0.12),
@@ -377,119 +380,172 @@ export function initOffice3D(config) {
         roomGroup.add(signMesh);
         clickableMeshes.push(signMesh);
 
-        // Desk inside room
-        const deskZ = room.z + (isNorth ? -0.9 : 0.9);
-        const deskTop = new THREE.Mesh(
-            new THREE.BoxGeometry(3.1, 0.12, 1.35),
-            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 })
-        );
-        deskTop.position.set(room.x, 0.85, deskZ);
-        deskTop.castShadow = true;
-        deskTop.receiveShadow = true;
-        deskTop.userData = { type: 'room', roomSlug: room.slug };
-        roomGroup.add(deskTop);
-        clickableMeshes.push(deskTop);
+        // Compute clean workstation slots inside room for 1..6 agents flexibly
+        const visibleAgents = roomAgents.slice(0, 6);
+        const count = visibleAgents.length;
+        const slotCoords = [];
+        if (count <= 1) {
+            slotCoords.push({ ox: 0, oz: isNorth ? -0.9 : 0.9, scale: 1.0 });
+        } else if (count === 2) {
+            slotCoords.push({ ox: -1.9, oz: isNorth ? -0.9 : 0.9, scale: 0.88 });
+            slotCoords.push({ ox: 1.9, oz: isNorth ? -0.9 : 0.9, scale: 0.88 });
+        } else if (count === 3) {
+            slotCoords.push({ ox: -2.4, oz: isNorth ? -1.1 : 1.1, scale: 0.78 });
+            slotCoords.push({ ox: 0.0, oz: isNorth ? -1.1 : 1.1, scale: 0.78 });
+            slotCoords.push({ ox: 2.4, oz: isNorth ? -1.1 : 1.1, scale: 0.78 });
+        } else {
+            // 2 rows inside room for 4-6 agents
+            const backOz = isNorth ? -1.85 : 1.85;
+            const frontOz = isNorth ? 0.65 : -0.65;
+            const cols = count <= 4 ? [-1.85, 1.85] : [-2.4, 0, 2.4];
+            let placed = 0;
+            for (const oz of [backOz, frontOz]) {
+                for (const ox of cols) {
+                    if (placed < count) {
+                        slotCoords.push({ ox, oz, scale: 0.72 });
+                        placed++;
+                    }
+                }
+            }
+        }
 
-        // Desk legs
-        [[-1.35, -0.52], [1.35, -0.52], [-1.35, 0.52], [1.35, 0.52]].forEach(([lx, lz]) => {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.82, 0.1), frameMat);
-            leg.position.set(room.x + lx, 0.41, deskZ + lz);
-            roomGroup.add(leg);
+        const roomAgentVisuals = [];
+
+        visibleAgents.forEach((ag, agIdx) => {
+            const slot = slotCoords[agIdx];
+            const ax = room.x + slot.ox;
+            const deskZ = room.z + slot.oz;
+            const agColor = new THREE.Color(ag.avatar_color || room.color_hex || '#3B82F6');
+            const deskW = 2.75 * slot.scale;
+            const deskD = 1.25 * slot.scale;
+
+            const deskTop = new THREE.Mesh(
+                new THREE.BoxGeometry(deskW, 0.12, deskD),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 })
+            );
+            deskTop.position.set(ax, 0.85, deskZ);
+            deskTop.castShadow = true;
+            deskTop.receiveShadow = true;
+            deskTop.userData = { type: 'room', roomSlug: room.slug, agentSlug: ag.slug };
+            roomGroup.add(deskTop);
+            clickableMeshes.push(deskTop);
+
+            [[-deskW / 2 + 0.12, -deskD / 2 + 0.12], [deskW / 2 - 0.12, -deskD / 2 + 0.12], [-deskW / 2 + 0.12, deskD / 2 - 0.12], [deskW / 2 - 0.12, deskD / 2 - 0.12]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.09), frameMat);
+                leg.position.set(ax + lx, 0.41, deskZ + lz);
+                roomGroup.add(leg);
+            });
+
+            // Computer Monitor + Glowing Screen
+            const monOffsetZ = isNorth ? 0.22 * slot.scale : -0.22 * slot.scale;
+            const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), frameMat);
+            monitorStand.position.set(ax, 1.05, deskZ + monOffsetZ);
+            const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.15 * slot.scale, 0.66 * slot.scale, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            monitorFrame.position.set(ax, 1.38, deskZ + monOffsetZ);
+            monitorFrame.castShadow = true;
+
+            const screenMat = new THREE.MeshStandardMaterial({
+                color: agColor,
+                emissive: agColor,
+                emissiveIntensity: ag.status === 'working' ? 1.05 : 0.4,
+                roughness: 0.2,
+            });
+            const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.02 * slot.scale, 0.55 * slot.scale), screenMat);
+            monitorScreen.position.set(ax, 1.38, deskZ + (isNorth ? monOffsetZ - 0.05 : monOffsetZ + 0.05));
+            if (isNorth) monitorScreen.rotation.y = Math.PI;
+            monitorFrame.userData = { type: 'room', roomSlug: room.slug, agentSlug: ag.slug };
+            clickableMeshes.push(monitorFrame);
+            roomGroup.add(monitorStand, monitorFrame, monitorScreen);
+
+            // Working activity halo ring around this agent's desk
+            const workRingMat = new THREE.MeshBasicMaterial({
+                color: 0xf59e0b,
+                transparent: true,
+                opacity: ag.status === 'working' ? 0.65 : 0.0,
+                side: THREE.DoubleSide,
+            });
+            const workRing = new THREE.Mesh(new THREE.RingGeometry(1.25 * slot.scale, 1.48 * slot.scale, 24), workRingMat);
+            workRing.rotation.x = -Math.PI / 2;
+            workRing.position.set(ax, 0.1, deskZ);
+            roomGroup.add(workRing);
+
+            // Office Chair
+            const chairZ = deskZ + (isNorth ? -0.82 * slot.scale : 0.82 * slot.scale);
+            const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.14, 0.68 * slot.scale), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+            chairSeat.position.set(ax, 0.52, chairZ);
+            const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.76 * slot.scale, 0.13), new THREE.MeshStandardMaterial({ color: agColor, roughness: 0.6 }));
+            chairBack.position.set(ax, 0.9, chairZ + (isNorth ? -0.28 * slot.scale : 0.28 * slot.scale));
+            roomGroup.add(chairSeat, chairBack);
+
+            // Low-Poly AI Agent Character
+            const agentGroup = new THREE.Group();
+            const torso = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.32, 0.82, 8),
+                new THREE.MeshStandardMaterial({ color: agColor, roughness: 0.45 })
+            );
+            torso.position.y = 0.92;
+            torso.castShadow = true;
+
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.26, 12, 12),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+            );
+            head.position.y = 1.56;
+            head.castShadow = true;
+
+            const visor = new THREE.Mesh(
+                new THREE.BoxGeometry(0.36, 0.11, 0.14),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: agColor, emissiveIntensity: 0.6 })
+            );
+            visor.position.set(0, 1.58, isNorth ? 0.21 : -0.21);
+
+            const armMat = new THREE.MeshStandardMaterial({ color: agColor, roughness: 0.5 });
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), armMat);
+            leftArm.position.set(-0.33, 0.98, isNorth ? 0.18 : -0.18);
+            leftArm.rotation.x = isNorth ? -0.9 : 0.9;
+            const rightArm = leftArm.clone();
+            rightArm.position.x = 0.33;
+
+            const initStatus = ag.status || 'available';
+            const statusOrbMat = new THREE.MeshStandardMaterial({
+                color: STATUS_COLORS[initStatus] || 0x10b981,
+                emissive: STATUS_COLORS[initStatus] || 0x10b981,
+                emissiveIntensity: 0.9,
+            });
+            const statusOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), statusOrbMat);
+            statusOrb.position.y = 2.18;
+
+            agentGroup.add(torso, head, visor, leftArm, rightArm, statusOrb);
+            agentGroup.position.set(ax, 0.05, chairZ + (isNorth ? 0.08 : -0.08));
+            agentGroup.traverse(obj => {
+                if (obj.isMesh) obj.userData = { type: 'room', roomSlug: room.slug, agentSlug: ag.slug };
+            });
+            clickableMeshes.push(torso, head);
+            roomGroup.add(agentGroup);
+
+            const agVisual = {
+                agentSlug: ag.slug,
+                agentGroup,
+                leftArm,
+                rightArm,
+                statusOrb,
+                statusOrbMat,
+                screenMat,
+                workRing,
+                workRingMat,
+                phase: index * 1.1 + agIdx * 0.7,
+                status: initStatus,
+            };
+            roomAgentVisuals.push(agVisual);
+            animatedAgents.push(agVisual);
         });
-
-        // Computer Monitor + Glowing Screen
-        const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 0.16), frameMat);
-        monitorStand.position.set(room.x, 1.05, deskZ + (isNorth ? 0.25 : -0.25));
-        const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-        monitorFrame.position.set(room.x, 1.4, deskZ + (isNorth ? 0.25 : -0.25));
-        monitorFrame.castShadow = true;
-
-        const screenMat = new THREE.MeshStandardMaterial({
-            color: accentHex,
-            emissive: accentHex,
-            emissiveIntensity: room.agent?.status === 'working' ? 1.05 : 0.4,
-            roughness: 0.2,
-        });
-        const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.6), screenMat);
-        monitorScreen.position.set(room.x, 1.4, deskZ + (isNorth ? 0.20 : -0.20));
-        if (isNorth) monitorScreen.rotation.y = Math.PI;
-        monitorFrame.userData = { type: 'room', roomSlug: room.slug };
-        clickableMeshes.push(monitorFrame);
-        roomGroup.add(monitorStand, monitorFrame, monitorScreen);
-
-        // Working activity halo ring around desk
-        const workRingMat = new THREE.MeshBasicMaterial({
-            color: 0xf59e0b,
-            transparent: true,
-            opacity: room.agent?.status === 'working' ? 0.65 : 0.0,
-            side: THREE.DoubleSide,
-        });
-        const workRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.75, 24), workRingMat);
-        workRing.rotation.x = -Math.PI / 2;
-        workRing.position.set(room.x, 0.1, deskZ);
-        roomGroup.add(workRing);
-
-        // Office Chair
-        const chairZ = deskZ + (isNorth ? -0.9 : 0.9);
-        const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.75), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        chairSeat.position.set(room.x, 0.52, chairZ);
-        const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.8, 0.14), new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.6 }));
-        chairBack.position.set(room.x, 0.92, chairZ + (isNorth ? -0.32 : 0.32));
-        roomGroup.add(chairSeat, chairBack);
 
         // Corner decor plant inside room
         const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.38, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        miniPot.position.set(room.x + 3.1, 0.22, room.z + (isNorth ? -2.7 : 2.7));
+        miniPot.position.set(room.x + 3.25, 0.22, room.z + (isNorth ? -2.8 : 2.8));
         const miniLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
-        miniLeaf.position.set(room.x + 3.1, 0.62, room.z + (isNorth ? -2.7 : 2.7));
+        miniLeaf.position.set(room.x + 3.25, 0.62, room.z + (isNorth ? -2.8 : 2.8));
         roomGroup.add(miniPot, miniLeaf);
-
-        // Low-Poly AI Agent Character
-        const agentGroup = new THREE.Group();
-        const torso = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.26, 0.34, 0.85, 8),
-            new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.45 })
-        );
-        torso.position.y = 0.95;
-        torso.castShadow = true;
-
-        const head = new THREE.Mesh(
-            new THREE.SphereGeometry(0.28, 12, 12),
-            new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
-        );
-        head.position.y = 1.62;
-        head.castShadow = true;
-
-        const visor = new THREE.Mesh(
-            new THREE.BoxGeometry(0.38, 0.11, 0.14),
-            new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: accentHex, emissiveIntensity: 0.6 })
-        );
-        visor.position.set(0, 1.64, isNorth ? 0.22 : -0.22);
-
-        const armMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.5 });
-        const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), armMat);
-        leftArm.position.set(-0.36, 1.0, isNorth ? 0.2 : -0.2);
-        leftArm.rotation.x = isNorth ? -0.9 : 0.9;
-        const rightArm = leftArm.clone();
-        rightArm.position.x = 0.36;
-
-        // Floating Status Orb above AI Agent's Head
-        const initStatus = room.agent?.status || 'available';
-        const statusOrbMat = new THREE.MeshStandardMaterial({
-            color: STATUS_COLORS[initStatus] || 0x10b981,
-            emissive: STATUS_COLORS[initStatus] || 0x10b981,
-            emissiveIntensity: 0.9,
-        });
-        const statusOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), statusOrbMat);
-        statusOrb.position.y = 2.25;
-
-        agentGroup.add(torso, head, visor, leftArm, rightArm, statusOrb);
-        agentGroup.position.set(room.x, 0.05, chairZ + (isNorth ? 0.1 : -0.1));
-        agentGroup.traverse(obj => {
-            if (obj.isMesh) obj.userData = { type: 'room', roomSlug: room.slug };
-        });
-        clickableMeshes.push(torso, head);
-        roomGroup.add(agentGroup);
 
         // Door interaction marker pad
         const doorZ = room.z + (isNorth ? roomD / 2 + 0.6 : -roomD / 2 - 0.6);
@@ -508,21 +564,11 @@ export function initOffice3D(config) {
         const ref = {
             room,
             roomGroup,
-            agentGroup,
-            leftArm,
-            rightArm,
-            statusOrb,
-            statusOrbMat,
-            screenMat,
-            workRing,
-            workRingMat,
+            agentVisuals: roomAgentVisuals,
             doorX: room.x,
             doorZ,
-            phase: index * 1.1,
-            status: initStatus,
         };
         roomRefs.set(room.slug, ref);
-        animatedAgents.push(ref);
 
         interactables.push({
             type: 'room',
@@ -530,7 +576,7 @@ export function initOffice3D(config) {
             x: room.x,
             z: doorZ,
             radius: 3.1,
-            label: `${room.room_label} — ${agentName}`,
+            label: `${room.room_label} (${leadAgentName})`,
             room,
         });
     });
@@ -686,7 +732,7 @@ export function initOffice3D(config) {
         if (hits.length > 0) {
             const meta = hits[0].object.userData;
             if (meta?.type === 'room' && meta.roomSlug) {
-                focusRoom(meta.roomSlug, true);
+                focusRoom(meta.roomSlug, true, meta.agentSlug || null);
             } else if (meta?.type === 'hub' && meta.url) {
                 window.location.href = meta.url;
             }
@@ -694,7 +740,7 @@ export function initOffice3D(config) {
     });
 
     // 13. Public Controller API (Focus Room, Camera Presets + First-Person POV, Live Status Refresh)
-    function focusRoom(slug, openDrawer = true) {
+    function focusRoom(slug, openDrawer = true, preferredAgentSlug = null) {
         const ref = roomRefs.get(slug);
         if (!ref) return;
         player.position.set(ref.doorX, 0, ref.doorZ);
@@ -714,7 +760,7 @@ export function initOffice3D(config) {
         }
 
         if (openDrawer) {
-            config.onSelectRoom?.(ref.room);
+            config.onSelectRoom?.(ref.room, preferredAgentSlug);
         }
     }
 
@@ -749,14 +795,19 @@ export function initOffice3D(config) {
     function updateLiveRooms(updatedRooms) {
         updatedRooms.forEach((r) => {
             const ref = roomRefs.get(r.slug);
-            if (!ref || !r.agent) return;
+            if (!ref) return;
             ref.room = r;
-            ref.status = r.agent.status;
-            const col = STATUS_COLORS[r.agent.status] || 0x10b981;
-            ref.statusOrbMat.color.setHex(col);
-            ref.statusOrbMat.emissive.setHex(col);
-            ref.screenMat.emissiveIntensity = r.agent.status === 'working' ? 1.1 : 0.4;
-            ref.workRingMat.opacity = r.agent.status === 'working' ? 0.65 : 0.0;
+            const bySlug = new Map((r.agents || []).map(a => [a.slug, a]));
+            (ref.agentVisuals || []).forEach((av) => {
+                const liveAg = bySlug.get(av.agentSlug);
+                if (!liveAg) return;
+                av.status = liveAg.status;
+                const col = STATUS_COLORS[liveAg.status] || 0x10b981;
+                av.statusOrbMat.color.setHex(col);
+                av.statusOrbMat.emissive.setHex(col);
+                av.screenMat.emissiveIntensity = liveAg.status === 'working' ? 1.1 : 0.4;
+                av.workRingMat.opacity = liveAg.status === 'working' ? 0.65 : 0.0;
+            });
         });
     }
 
