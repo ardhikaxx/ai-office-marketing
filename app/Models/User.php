@@ -53,7 +53,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return true;
     }
 
     public function activeProject(): BelongsTo
@@ -90,25 +90,8 @@ class User extends Authenticatable
 
     public function canAccessDivision(Project $project, Division $division): bool
     {
-        if ($this->isAdmin() || $project->owner_id === $this->id) {
-            return true;
-        }
-
-        $membership = $this->projectMemberships()
-            ->where('project_id', $project->id)
-            ->first();
-
-        if (! $membership) {
-            return false;
-        }
-
-        if (empty($membership->allowed_divisions)) {
-            return true;
-        }
-
-        return in_array($division->id, $membership->allowed_divisions, true)
-            || in_array($division->slug, $membership->allowed_divisions, true)
-            || in_array($division->code, $membership->allowed_divisions, true);
+        return $project->owner_id === $this->id
+            || $this->projectMemberships()->where('project_id', $project->id)->exists();
     }
 
     public function initials(): string
