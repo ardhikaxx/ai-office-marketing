@@ -49,7 +49,12 @@ class Division extends Model
 
     public function aiAgent(): HasOne
     {
-        return $this->hasOne(AiAgent::class);
+        return $this->hasOne(AiAgent::class)->oldestOfMany('id');
+    }
+
+    public function aiAgents(): HasMany
+    {
+        return $this->hasMany(AiAgent::class)->orderBy('id');
     }
 
     public function tasks(): HasMany
