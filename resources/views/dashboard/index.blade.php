@@ -133,8 +133,13 @@
                             <div class="flex items-center gap-3 sm:w-56 shrink-0">
                                 <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: {{ $div->color_hex }}"></span>
                                 <div class="min-w-0">
-                                    <p class="text-xs font-bold text-white truncate">{{ $div->aiAgent?->name ?? $div->short_name }}</p>
-                                    <p class="text-[11px] text-slate-400 truncate">{{ $div->short_name }}</p>
+                                    <p class="text-xs font-bold text-white truncate">
+                                        {{ $div->aiAgent?->name ?? $div->short_name }}
+                                        @if($div->aiAgents->count() > 1)
+                                            <span class="ml-1 rounded-full bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-blue-300">+{{ $div->aiAgents->count() - 1 }} AI</span>
+                                        @endif
+                                    </p>
+                                    <p class="text-[11px] text-slate-400 truncate">{{ $div->short_name }} ({{ $div->aiAgents->count() }} agent)</p>
                                 </div>
                             </div>
                             <div class="flex-1">
