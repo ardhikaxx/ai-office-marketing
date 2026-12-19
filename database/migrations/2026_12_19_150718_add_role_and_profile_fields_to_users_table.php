@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->string('role', 30)->default('member')->after('password');
+            $table->string('role', 30)->default('admin')->after('password');
             $table->string('phone', 30)->nullable()->after('role');
             $table->string('job_title', 100)->nullable()->after('phone');
             $table->string('avatar_color', 20)->default('#2563EB')->after('job_title');
