@@ -44,18 +44,13 @@
     @if(app()->isLocal())
         <div class="mt-6 rounded-2xl border border-[#243253] bg-[#11182C] p-4">
             <p class="text-xs font-semibold text-blue-300 mb-2">Akun Demo Pengujian Lokal (Warung Makan Sejahtera)</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-                <button type="button" onclick="fillDemoLogin('admin@aiofficemarketing.local', 'Admin12345!')" class="rounded-xl border border-[#243253] bg-[#18233D] p-2.5 text-left hover:border-blue-500 transition cursor-pointer">
-                    <span class="block font-semibold text-white">Administrator / Pemilik</span>
-                    <span class="block text-slate-400 truncate">admin@aiofficemarketing.local</span>
-                    <span class="block text-blue-400 mt-0.5">Klik untuk isi otomatis</span>
-                </button>
-                <button type="button" onclick="fillDemoLogin('staff@aiofficemarketing.local', 'Staff12345!')" class="rounded-xl border border-[#243253] bg-[#18233D] p-2.5 text-left hover:border-violet-500 transition cursor-pointer">
-                    <span class="block font-semibold text-white">Member / Staff</span>
-                    <span class="block text-slate-400 truncate">staff@aiofficemarketing.local</span>
-                    <span class="block text-violet-400 mt-0.5">Klik untuk isi otomatis</span>
-                </button>
-            </div>
+            <button type="button" onclick="fillDemoLogin('admin@aiofficemarketing.local', 'Admin12345!')" class="w-full rounded-xl border border-[#243253] bg-[#18233D] p-3 text-left hover:border-blue-500 transition cursor-pointer flex items-center justify-between gap-2">
+                <div>
+                    <span class="block text-xs font-semibold text-white">Administrator / Pemilik Usaha</span>
+                    <span class="block text-[11px] text-slate-400">admin@aiofficemarketing.local</span>
+                </div>
+                <span class="rounded-lg bg-blue-600/20 px-2.5 py-1 text-[11px] font-semibold text-blue-300">Isi Otomatis</span>
+            </button>
         </div>
         <script>
             function fillDemoLogin(email, password) {
