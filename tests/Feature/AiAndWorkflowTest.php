@@ -169,8 +169,8 @@ test('report generation and PDF/Excel export work cleanly and enforce cross-proj
     expect($excel->headers->get('content-type'))->toContain('application/vnd.ms-excel');
     expect($excel->getContent())->toContain('<Worksheet ss:Name="KPI 12 Minggu">');
 
-    // Cross-tenant isolation check: separate user with own project cannot access Demo Project's task
-    $otherUser = User::factory()->create(['role' => 'member']);
+    // Cross-tenant isolation check: separate admin user with own project cannot access Demo Project's task
+    $otherUser = User::factory()->create();
     app(ProjectProvisionerService::class)->createProject($otherUser, ['name' => 'Warung Lain']);
     $demoTask = Task::query()->where('project_id', $project->id)->firstOrFail();
 
@@ -219,4 +219,58 @@ test('chatting on a linked task auto-saves AI output without auto-completing and
         ->assertRedirect();
 
     expect(Approval::query()->where('task_id', $task->id)->where('status', 'pending')->exists())->toBeTrue();
+});
+
+test('users can flexibly add multiple AI agents to one division, edit them, and safely delete extra agents', function () {
+    $this->seed(DatabaseSeeder::class);
+    $admin = User::query()->where('email', 'admin@aiofficemarketing.local')->firstOrFail();
+    $project = Project::query()->where('is_demo', true)->firstOrFail();
+    $contentDiv = $project->divisions()->where('code', 'DIV-2')->firstOrFail();
+
+    expect($contentDiv->aiAgents()->count())->toBe(1);
+
+    // Add 2nd AI agent into DIV-2 (Content & Copywriting) without manually writing prompt
+    $this->actingAs($admin)->post(route('agents.store'), [
+        'division_id' => $contentDiv->id,
+        'name' => 'TikTok Scriptwriter',
+        'role_title' => 'Penulis Naskah Video Pendek',
+        'avatar_color' => '#EC4899',
+    ])->assertRedirect();
+
+    expect($contentDiv->aiAgents()->count())->toBe(2);
+
+    $newAgent = AiAgent::query()
+        ->where('project_id', $project->id)
+        ->where('name', 'TikTok Scriptwriter')
+        ->firstOrFail();
+
+    expect($newAgent->system_instruction)->toContain('TikTok Scriptwriter');
+
+    // Office 3D JSON API exposes both agents inside DIV-2 room
+    $officeState = $this->actingAs($admin)->getJson(route('office.state'))->assertOk()->json();
+    $div2Room = collect($officeState['rooms'])->firstWhere('code', 'DIV-2');
+    expect($div2Room['agents_count'])->toBe(2);
+    expect(collect($div2Room['agents'])->pluck('name'))->toContain('Content Planner', 'TikTok Scriptwriter');
+
+    // Division workspace & chat work for the newly added agent
+    $this->actingAs($admin)->get(route('divisions.show', $contentDiv->slug))->assertOk()->assertSee('TikTok Scriptwriter');
+    $this->actingAs($admin)->get(route('agents.chat', $newAgent->slug))->assertOk()->assertSee('TikTok Scriptwriter');
+
+    // Update agent name
+    $this->actingAs($admin)->put(route('agents.update', $newAgent), [
+        'division_id' => $contentDiv->id,
+        'name' => 'Reels & TikTok Writer',
+        'role_title' => 'Spesialis Video Pendek',
+    ])->assertRedirect();
+
+    expect($newAgent->fresh()->name)->toBe('Reels & TikTok Writer');
+
+    // Delete extra agent succeeds cleanly
+    $this->actingAs($admin)->delete(route('agents.destroy', $newAgent))->assertRedirect();
+    expect($contentDiv->aiAgents()->count())->toBe(1);
+
+    // Attempting to delete the last remaining agent in a division is safely blocked
+    $lastAgent = $contentDiv->aiAgents()->firstOrFail();
+    $this->actingAs($admin)->delete(route('agents.destroy', $lastAgent))->assertSessionHas('error');
+    expect($contentDiv->aiAgents()->count())->toBe(1);
 });
