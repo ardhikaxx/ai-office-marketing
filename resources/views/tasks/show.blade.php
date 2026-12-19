@@ -100,12 +100,20 @@
                     @csrf
                     @method('PATCH')
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
                             <label class="block font-semibold text-slate-300 mb-1">Status Tugas</label>
                             <select name="status" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
                                 @foreach(\App\Models\Task::STATUSES as $k => $lbl)
                                     <option value="{{ $k }}" @selected($task->status === $k)>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-300 mb-1">AI Agent Penanggung Jawab</label>
+                            <select name="ai_agent_id" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                                @foreach($divisionAgents as $da)
+                                    <option value="{{ $da->id }}" @selected($task->ai_agent_id === $da->id)>{{ $da->name }} ({{ $da->role_title }})</option>
                                 @endforeach
                             </select>
                         </div>
