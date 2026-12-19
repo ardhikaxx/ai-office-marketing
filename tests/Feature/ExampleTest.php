@@ -1,7 +1,6 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
-
-    $response->assertStatus(200);
+test('guest visiting root is redirected to login screen', function () {
+    $this->get('/')->assertRedirect(route('login'));
+    $this->get('/login')->assertOk()->assertSee('AI OFFICE MARKETING');
 });
