@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AiRun;
 use App\Models\AppNotification;
 use App\Models\BusinessMenu;
-use App\Models\Division;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Setting;
@@ -272,10 +271,15 @@ class SettingsController extends Controller
         /** @var Project $project */
         $project = $request->attributes->get('activeProject');
 
-        $users = User::query()->with(['projectMemberships' => fn ($q) => $q->where('project_id', $project->id)])->orderBy('name')->get();
-        $divisions = Division::query()->where('project_id', $project->id)->orderBy('sort_order')->get();
+        $users = User::query()
+            ->where(function ($query) use ($project): void {
+                $query->where('id', $project->owner_id)
+                    ->orWhereHas('projectMemberships', fn ($q) => $q->where('project_id', $project->id));
+            })
+            ->orderBy('name')
+            ->get();
 
-        return view('settings.users', compact('users', 'divisions', 'project'));
+        return view('settings.users', compact('users', 'project'));
     }
 
     public function storeUser(Request $request): RedirectResponse
@@ -286,19 +290,17 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'role' => ['required', 'in:admin,member'],
             'job_title' => ['nullable', 'string', 'max:100'],
             'password' => ['required', Password::min(8)],
-            'allowed_divisions' => ['nullable', 'array'],
         ]);
 
         $user = User::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => $validated['role'],
-            'job_title' => $validated['job_title'] ?? ($validated['role'] === 'admin' ? 'Administrator' : 'Staff Pemasaran'),
+            'role' => 'admin',
+            'job_title' => ($validated['job_title'] ?? null) ?: 'Administrator',
             'password' => Hash::make($validated['password']),
-            'avatar_color' => $validated['role'] === 'admin' ? '#2563EB' : '#7C3AED',
+            'avatar_color' => '#2563EB',
             'is_active' => true,
             'active_project_id' => $project->id,
         ]);
@@ -306,11 +308,11 @@ class SettingsController extends Controller
         ProjectMember::query()->create([
             'project_id' => $project->id,
             'user_id' => $user->id,
-            'role' => $validated['role'] === 'admin' ? 'admin' : 'member',
-            'allowed_divisions' => ! empty($validated['allowed_divisions']) ? array_map('intval', $validated['allowed_divisions']) : null,
+            'role' => 'admin',
+            'allowed_divisions' => null,
         ]);
 
-        return back()->with('success', 'Anggota baru '.$user->name.' berhasil ditambahkan ke proyek.');
+        return back()->with('success', 'Akun Administrator '.$user->name.' berhasil ditambahkan.');
     }
 
     public function updateUser(Request $request, User $user): RedirectResponse
@@ -318,10 +320,13 @@ class SettingsController extends Controller
         /** @var Project $project */
         $project = $request->attributes->get('activeProject');
 
+        abort_unless(
+            $user->id === $project->owner_id || $user->projectMemberships()->where('project_id', $project->id)->exists(),
+            403
+        );
+
         $validated = $request->validate([
-            'role' => ['required', 'in:admin,member'],
             'is_active' => ['required', 'boolean'],
-            'allowed_divisions' => ['nullable', 'array'],
         ]);
 
         if ($user->id === $request->user()->id && ! $validated['is_active']) {
@@ -329,19 +334,19 @@ class SettingsController extends Controller
         }
 
         $user->update([
-            'role' => $validated['role'],
+            'role' => 'admin',
             'is_active' => $validated['is_active'],
         ]);
 
         ProjectMember::query()->updateOrCreate(
             ['project_id' => $project->id, 'user_id' => $user->id],
             [
-                'role' => $validated['role'] === 'admin' ? 'admin' : 'member',
-                'allowed_divisions' => ! empty($validated['allowed_divisions']) ? array_map('intval', $validated['allowed_divisions']) : null,
+                'role' => 'admin',
+                'allowed_divisions' => null,
             ]
         );
 
-        return back()->with('success', 'Hak akses '.$user->name.' diperbarui.');
+        return back()->with('success', 'Status akun '.$user->name.' diperbarui.');
     }
 
     public function markNotificationRead(Request $request, AppNotification $notification): RedirectResponse
