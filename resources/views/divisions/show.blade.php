@@ -5,19 +5,19 @@
 @section('content')
     <x-page-header
         :title="$division->code . ': ' . $division->name"
-        :subtitle="$division->room_label . ' • AI Agent: ' . ($agent?->name ?? '-') . ' — ' . ($agent?->role_title ?? '')"
+        :subtitle="$division->room_label . ' • ' . $agents->count() . ' AI Agent aktif di divisi ini'"
         :simulation="$project->is_demo"
     >
+        <button type="button" onclick="document.getElementById('modal-add-division-agent').classList.remove('hidden')" class="inline-flex items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-600/15 px-3.5 py-2 text-xs font-semibold text-blue-300 hover:bg-blue-600 hover:text-white transition cursor-pointer">
+            <i data-lucide="user-plus" class="h-4 w-4"></i>
+            Tambah AI di Divisi Ini
+        </button>
         @if($agent)
             <a href="{{ route('agents.chat', $agent->slug) }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition">
                 <i data-lucide="message-square" class="h-4 w-4"></i>
-                Chat dengan {{ $agent->name }}
+                Chat {{ $agent->name }}
             </a>
         @endif
-        <a href="{{ route('office.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-[#243253] bg-[#11182C] px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">
-            <i data-lucide="box" class="h-4 w-4"></i>
-            Kantor 3D
-        </a>
     </x-page-header>
 
     <!-- Compact 7-Division Switcher Bar -->
@@ -31,36 +31,76 @@
         @endforeach
     </div>
 
-    <!-- AI Agent Header Card + Quick Actions -->
-    @if($agent)
-        <div class="mb-6 rounded-2xl border border-[#243253] bg-[#11182C] p-5">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div class="flex items-start gap-3.5">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-base font-extrabold text-white" style="background-color: {{ $division->color_hex }}">
-                        {{ strtoupper(substr($agent->name, 0, 2)) }}
-                    </div>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-base font-bold text-white">{{ $agent->name }}</h2>
-                            <x-status-badge :status="$agent->status" />
-                            @if($agent->is_coordinator)
-                                <span class="rounded-full border border-blue-500/40 bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-blue-300">Koordinator Lintas Divisi</span>
-                            @endif
+    <!-- All AI Agents inside This Division (Supports 1 or Many Agents!) -->
+    <div class="mb-6 grid grid-cols-1 {{ $agents->count() > 1 ? 'md:grid-cols-2' : '' }} gap-4">
+        @foreach($agents as $divAgent)
+            <div class="rounded-2xl border border-[#243253] bg-[#11182C] p-5 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3.5">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white" style="background-color: {{ $divAgent->avatar_color ?: $division->color_hex }}">
+                            {{ strtoupper(substr($divAgent->name, 0, 2)) }}
                         </div>
-                        <p class="mt-1 text-xs text-slate-300">{{ $agent->tagline }}</p>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-sm font-bold text-white">{{ $divAgent->name }}</h2>
+                                <x-status-badge :status="$divAgent->status" />
+                                @if($divAgent->is_coordinator)
+                                    <span class="rounded-full border border-blue-500/40 bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-300">Project Lead</span>
+                                @endif
+                            </div>
+                            <p class="text-[11px] text-blue-300">{{ $divAgent->role_title }}</p>
+                            <p class="mt-1 text-xs text-slate-300">{{ $divAgent->tagline }}</p>
+                        </div>
                     </div>
+                    @if($agents->count() > 1)
+                        <form method="POST" action="{{ route('agents.destroy', $divAgent) }}" onsubmit="return confirmFormSubmit(this, 'Hapus Agent?', 'AI Agent {{ $divAgent->name }} akan dihapus dari divisi ini.', 'Ya, Hapus')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer">Hapus</button>
+                        </form>
+                    @endif
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    @foreach($agent->quick_actions ?? [] as $qa)
-                        <a href="{{ route('agents.chat', ['agentSlug' => $agent->slug, 'prompt' => $qa['prompt']]) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-[#243253] bg-[#18233D] px-3 py-2 text-xs font-semibold text-slate-100 hover:border-blue-500 hover:bg-blue-600/20 transition">
-                            <i data-lucide="sparkles" class="h-3.5 w-3.5 text-blue-400"></i>
-                            {{ $qa['label'] }}
+                <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#1E2B48]">
+                    <a href="{{ route('agents.chat', $divAgent->slug) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500">
+                        <i data-lucide="message-square" class="h-3.5 w-3.5"></i>
+                        Chat {{ $divAgent->name }}
+                    </a>
+                    @foreach(array_slice($divAgent->quick_actions ?? [], 0, 3) as $qa)
+                        <a href="{{ route('agents.chat', ['agentSlug' => $divAgent->slug, 'prompt' => $qa['prompt']]) }}" class="inline-flex items-center gap-1 rounded-xl border border-[#243253] bg-[#18233D] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-blue-500 hover:text-white transition">
+                            ✨ {{ $qa['label'] }}
                         </a>
                     @endforeach
                 </div>
             </div>
+        @endforeach
+    </div>
+
+    <!-- Quick Add Agent Modal Pre-selected for This Division -->
+    <div id="modal-add-division-agent" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-2xl border border-[#243253] bg-[#11182C] p-6 text-xs shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Tambah AI Agent di {{ $division->short_name }}</h2>
+                    <p class="text-[11px] text-slate-400">Agent baru langsung muncul di ruang divisi ini & Kantor 3D.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-add-division-agent').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form method="POST" action="{{ route('agents.store') }}" class="space-y-3">
+                @csrf
+                <input type="hidden" name="division_id" value="{{ $division->id }}">
+                <div><label class="block text-slate-300 mb-1">Nama AI Agent</label><input type="text" name="name" required placeholder="Contoh: Asisten {{ $division->short_name }} 2" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                <div><label class="block text-slate-300 mb-1">Keahlian / Peran Khusus</label><input type="text" name="role_title" required placeholder="Contoh: Spesialis Video Pendek / Admin Malam" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                <div class="grid grid-cols-3 gap-3 items-end">
+                    <div class="col-span-2"><label class="block text-slate-300 mb-1">Deskripsi Singkat (Opsional)</label><input type="text" name="tagline" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                    <div><label class="block text-slate-300 mb-1">Warna 3D</label><input type="color" name="avatar_color" value="{{ $division->color_hex }}" class="h-9 w-full rounded-xl border border-[#243253] bg-[#0D1426] p-1 cursor-pointer"></div>
+                </div>
+                <div><label class="block text-slate-300 mb-1">Instruksi Tambahan (Opsional — kosongkan untuk otomatis)</label><textarea name="system_instruction" rows="2" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-add-division-agent').classList.add('hidden')" class="rounded-xl border border-[#243253] px-4 py-2 text-slate-300 cursor-pointer">Batal</button>
+                    <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-500 cursor-pointer">Tambahkan Agent</button>
+                </div>
+            </form>
         </div>
-    @endif
+    </div>
 
     <!-- Division AI Tool Output Box (when a generator runs) -->
     @if(session('division_tool_output'))
