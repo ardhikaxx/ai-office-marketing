@@ -58,7 +58,6 @@ API Key disimpan dalam keadaan terenkripsi dan tidak pernah ditampilkan penuh ma
 | Peran | Email | Kata Sandi | Proyek Demo |
 | --- | --- | --- | --- |
 | **Administrator / Pemilik** | `admin@aiofficemarketing.local` | `Admin12345!` | Warung Makan Sejahtera (Data Simulasi) |
-| **Member / Staff** | `staff@aiofficemarketing.local` | `Staff12345!` | Warung Makan Sejahtera (Data Simulasi) |
 
 ## Pengujian Otomatis (Pest)
 
