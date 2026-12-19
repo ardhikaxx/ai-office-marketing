@@ -1,58 +1,67 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AI OFFICE MARKETING
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Your AI-Powered Digital Marketing Office**
 
-## About Laravel
+AI OFFICE MARKETING adalah platform Agentic AI berbasis kantor virtual 3D interaktif yang dibangun dengan **Laravel 13**, **PHP 8.4**, **MySQL**, **Tailwind CSS CDN**, **Three.js CDN**, **Chart.js CDN**, **Lucide Icons CDN**, dan **SweetAlert2 CDN**. Platform ini dirancang agar pemilik warung makan maupun tim kecil non-teknis dapat menjalankan seluruh aktivitas Digital Marketing selama 12 minggu (3 bulan) bersama **7 Divisi** dan **7 AI Agent** secara terstruktur.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Office 3D Interaktif (Three.js)** + **Office 2D & Fallback WebGL/Mobile**: Jelajahi 7 ruangan divisi dan ruang rapat pusat menggunakan keyboard (`WASD`/Panah), mouse (orbit/zoom/pan), klik langsung pada ruangan, atau pintasan ruangan.
+- **7 Divisi & 7 AI Agent**:
+  1. `Strategy & Management` — **Strategist** (Project Lead & Koordinator Lintas Divisi)
+  2. `Content & Copywriting` — **Content Planner** (5 Content Pillar & Formula Caption)
+  3. `Visual Production` — **Creative Designer** (Visual Brief Generator & Media Assets)
+  4. `Community & Customer Service` — **Community Manager** (Reply Assistant, Complaint Handler, Broadcast Draft, Pelanggan & Pesanan)
+  5. `Ads & Analytics` — **Ads Specialist** (Ad Copy Generator, Analisis ROAS/CTR/CPC/CPM, Peringatan ROAS < 2, Impor CSV)
+  6. `Promotion & Partnership` — **Partnership Officer** (Promotion Generator, Program Loyalitas 10x Gratis 1, Kemitraan & ROI)
+  7. `Website & Digital Presence` — **Web Admin** (SEO Lokal, Google Business Profile, Link Bio & Trafik Website)
+- **Integrasi Multi-Provider AI**: Mendukung **Google Gemini API** (utama) dan **Anthropic Claude API** (alternatif) melalui Backend Laravel dengan penyimpanan API Key terenkripsi dan tombol uji koneksi.
+- **93 Tugas Framework 12 Minggu**: Tampilan Tabel (My Tasks), Kanban (Task Board), Project Timeline 12 Minggu, dan tombol **"Bantu Saya dengan AI"** pada setiap tugas.
+- **Target & Baseline, KPI Tracker 12 Minggu, Budget & Expense Management**: Perhitungan otomatis ROAS, Biaya per Pesanan, Konversi Klik ke Pesanan, % Omzet Sosmed, dan status *Menunggu Data Baseline*.
+- **Approval Center & Reports**: Persetujuan pemilik usaha (Approve, Reject, Request Revision kembali ke AI Agent, koordinasi tugas lintas divisi), serta laporan mingguan/bulanan/3 bulan dengan ekspor **PDF** dan **Excel (.xls)**.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Instalasi Lokal
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. Pastikan PHP 8.3+, Composer, dan MySQL aktif.
+2. Buat database MySQL bernama `ai_office_marketing`.
+3. Salin `.env.example` ke `.env`, lalu sesuaikan kredensial MySQL (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
+4. Jalankan perintah berikut:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan storage:link
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+5. Buka `http://127.0.0.1:8000` di browser.
 
-## Contributing
+## Konfigurasi AI Provider (Gemini / Claude)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Administrator dapat mengatur penyedia AI langsung dari menu **Settings → AI Provider (Gemini & Claude)** tanpa mengubah source code, atau melalui `.env`:
 
-## Code of Conduct
+```env
+AI_DEFAULT_PROVIDER=gemini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-sonnet-4-20250514
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+API Key disimpan dalam keadaan terenkripsi dan tidak pernah ditampilkan penuh maupun dikirim ke browser. Jika API Key belum diisi, sistem otomatis berjalan dalam **Mode Simulasi Lokal** berbasis data aktual database agar seluruh alur dapat diuji.
 
-## Security Vulnerabilities
+## Akun Demo (Khusus Pengujian Lokal / Development)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+> **Peringatan Keamanan:** Akun demo di bawah ini hanya digunakan untuk pengujian pada lingkungan pengembangan lokal (`APP_ENV=local`). Ganti kata sandi atau nonaktifkan akun demo sebelum memublikasikan aplikasi ke server produksi.
 
-## License
+| Peran | Email | Kata Sandi | Proyek Demo |
+| --- | --- | --- | --- |
+| **Administrator / Pemilik** | `admin@aiofficemarketing.local` | `Admin12345!` | Warung Makan Sejahtera (Data Simulasi) |
+| **Member / Staff** | `staff@aiofficemarketing.local` | `Staff12345!` | Warung Makan Sejahtera (Data Simulasi) |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Pengujian Otomatis (Pest)
+
+```bash
+php artisan test --compact
+```
