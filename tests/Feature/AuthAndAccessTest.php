@@ -65,15 +65,24 @@ test('login redirects authenticated user directly to Office 3D and blocks inacti
     $this->assertGuest();
 });
 
-test('member cannot access admin-only AI Provider and User Management settings', function () {
+test('system uses single admin role with full access to AI Provider and User Management settings', function () {
     $this->seed(DatabaseSeeder::class);
 
-    $staff = User::query()->where('email', 'staff@aiofficemarketing.local')->firstOrFail();
     $admin = User::query()->where('email', 'admin@aiofficemarketing.local')->firstOrFail();
 
-    $this->actingAs($staff)->get('/settings/ai')->assertRedirect(route('dashboard'));
-    $this->actingAs($staff)->get('/settings/users')->assertRedirect(route('dashboard'));
+    expect(User::query()->where('role', '!=', 'admin')->count())->toBe(0);
 
     $this->actingAs($admin)->get('/settings/ai')->assertOk()->assertSee('Google Gemini');
-    $this->actingAs($admin)->get('/settings/users')->assertOk()->assertSee('Manajemen Anggota');
+    $this->actingAs($admin)->get('/settings/users')->assertOk()->assertSee('Manajemen Akun Administrator');
+
+    $this->actingAs($admin)->post(route('settings.users.store'), [
+        'name' => 'Admin Kedua',
+        'email' => 'admin2@aiofficemarketing.local',
+        'job_title' => 'Pengelola Cabang',
+        'password' => 'Password123!',
+    ])->assertRedirect();
+
+    $secondAdmin = User::query()->where('email', 'admin2@aiofficemarketing.local')->firstOrFail();
+    expect($secondAdmin->role)->toBe('admin');
+    $this->actingAs($secondAdmin)->get('/settings/ai')->assertOk();
 });
