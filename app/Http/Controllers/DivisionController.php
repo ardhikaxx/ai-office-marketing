@@ -19,6 +19,7 @@ use App\Models\WebsiteMetric;
 use App\Services\AI\AIManagerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DivisionController extends Controller
@@ -28,15 +29,181 @@ class DivisionController extends Controller
         /** @var Project $project */
         $project = $request->attributes->get('activeProject');
 
+        $divisions = Division::query()
+            ->where('project_id', $project->id)
+            ->with(['aiAgents' => fn ($q) => $q->withCount(['conversations', 'aiRuns'])])
+            ->orderBy('sort_order')
+            ->get();
+
         $agents = AiAgent::query()
             ->where('project_id', $project->id)
             ->with(['division'])
             ->withCount(['conversations', 'aiRuns'])
             ->get()
-            ->sortBy(fn (AiAgent $a) => $a->division?->sort_order ?? 99)
+            ->sortBy(fn (AiAgent $a) => [($a->division?->sort_order ?? 99), $a->id])
             ->values();
 
-        return view('divisions.agents', compact('agents', 'project'));
+        return view('divisions.agents', compact('agents', 'divisions', 'project'));
+    }
+
+    public function storeAgent(Request $request): RedirectResponse
+    {
+        /** @var Project $project */
+        $project = $request->attributes->get('activeProject');
+
+        $validated = $request->validate([
+            'division_id' => ['required', 'integer', 'exists:divisions,id'],
+            'name' => ['required', 'string', 'max:100'],
+            'role_title' => ['required', 'string', 'max:120'],
+            'tagline' => ['nullable', 'string', 'max:200'],
+            'avatar_color' => ['nullable', 'string', 'max:20'],
+            'system_instruction' => ['nullable', 'string', 'max:6000'],
+            'capabilities_text' => ['nullable', 'string', 'max:1500'],
+        ], [
+            'division_id.required' => 'Pilih divisi tujuan terlebih dahulu.',
+            'name.required' => 'Nama AI Agent wajib diisi.',
+            'role_title.required' => 'Peran atau keahlian khusus wajib diisi.',
+        ]);
+
+        $division = Division::query()
+            ->where('project_id', $project->id)
+            ->findOrFail($validated['division_id']);
+
+        $baseSlug = Str::slug($validated['name']);
+        $slug = $baseSlug !== '' ? $baseSlug : 'agent';
+        $counter = 2;
+        while (AiAgent::query()->where('project_id', $project->id)->where('slug', $slug)->exists()) {
+            $slug = $baseSlug.'-'.$counter;
+            $counter++;
+        }
+
+        $capabilities = collect(preg_split('/[\r\n,]+/', (string) ($validated['capabilities_text'] ?? '')) ?: [])
+            ->map(fn (string $line) => trim($line))
+            ->filter()
+            ->values()
+            ->all();
+
+        if (empty($capabilities)) {
+            $capabilities = [
+                'Membantu pekerjaan divisi '.$division->name.' dengan spesialisasi '.$validated['role_title'],
+                'Menyiapkan draf siap pakai menggunakan bahasa Indonesia santai & jelas',
+                'Mengikuti profil usaha, menu, dan data proyek aktif secara otomatis',
+            ];
+        }
+
+        $tagline = trim((string) ($validated['tagline'] ?? ''))
+            ?: 'Asisten AI khusus '.$validated['role_title'].' di divisi '.$division->name.'.';
+
+        $systemInstruction = trim((string) ($validated['system_instruction'] ?? ''));
+        if ($systemInstruction === '') {
+            $systemInstruction = sprintf(
+                "Anda adalah **%s**, AI Agent dengan peran **%s** di Divisi **%s** pada AI OFFICE MARKETING.\n\n"
+                ."TUGAS & FOKUS UTAMA:\n- %s\n\n"
+                ."ATURAN WAJIB:\n"
+                ."1. Gunakan bahasa Indonesia yang natural, santai, sopan, dan mudah dipahami oleh pemilik warung makan.\n"
+                ."2. Jika instruksi kurang jelas, tanyakan HANYA SATU informasi tambahan yang paling penting.\n"
+                ."3. DILARANG mengarang angka omzet, followers, pesanan, atau analitik di luar konteks proyek.\n"
+                .'4. Setiap hasil yang berdampak pada publikasi, harga, anggaran, atau broadcast wajib diarahkan untuk persetujuan pengguna di Approval Center.',
+                $validated['name'],
+                $validated['role_title'],
+                $division->name,
+                implode("\n- ", $capabilities)
+            );
+        }
+
+        $quickActions = [
+            [
+                'label' => 'Bantu Tugas '.$validated['role_title'],
+                'prompt' => 'Halo '.$validated['name'].', tolong bantu saya menyusun rencana dan draf kerja terbaik sesuai spesialisasi Anda ('.$validated['role_title'].') untuk proyek ini.',
+            ],
+            [
+                'label' => 'Berikan 5 Ide Praktis',
+                'prompt' => 'Berikan 5 ide praktis dan hemat biaya yang bisa langsung saya praktikkan minggu ini di bidang '.$validated['role_title'].'.',
+            ],
+        ];
+
+        $agent = AiAgent::query()->create([
+            'project_id' => $project->id,
+            'division_id' => $division->id,
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'role_title' => $validated['role_title'],
+            'tagline' => $tagline,
+            'avatar_color' => ($validated['avatar_color'] ?? null) ?: $division->color_hex,
+            'status' => 'available',
+            'is_coordinator' => false,
+            'system_instruction' => $systemInstruction,
+            'capabilities' => $capabilities,
+            'quick_actions' => $quickActions,
+            'current_activity' => 'Baru bergabung di '.$division->room_label.' — siap membantu!',
+            'last_active_at' => now(),
+        ]);
+
+        return back()->with('success', 'AI Agent "'.$agent->name.'" berhasil ditambahkan ke divisi '.$division->name.'!');
+    }
+
+    public function updateAgent(Request $request, AiAgent $agent): RedirectResponse
+    {
+        /** @var Project $project */
+        $project = $request->attributes->get('activeProject');
+        abort_unless($agent->project_id === $project->id, 403);
+
+        $validated = $request->validate([
+            'division_id' => ['required', 'integer', 'exists:divisions,id'],
+            'name' => ['required', 'string', 'max:100'],
+            'role_title' => ['required', 'string', 'max:120'],
+            'tagline' => ['nullable', 'string', 'max:200'],
+            'avatar_color' => ['nullable', 'string', 'max:20'],
+            'system_instruction' => ['nullable', 'string', 'max:6000'],
+        ]);
+
+        $division = Division::query()->where('project_id', $project->id)->findOrFail($validated['division_id']);
+
+        $agent->update([
+            'division_id' => $division->id,
+            'name' => $validated['name'],
+            'role_title' => $validated['role_title'],
+            'tagline' => ($validated['tagline'] ?? null) ?: $agent->tagline,
+            'avatar_color' => ($validated['avatar_color'] ?? null) ?: $agent->avatar_color,
+            'system_instruction' => ($validated['system_instruction'] ?? null) ?: $agent->system_instruction,
+        ]);
+
+        return back()->with('success', 'Profil AI Agent "'.$agent->name.'" berhasil diperbarui.');
+    }
+
+    public function destroyAgent(Request $request, AiAgent $agent): RedirectResponse
+    {
+        /** @var Project $project */
+        $project = $request->attributes->get('activeProject');
+        abort_unless($agent->project_id === $project->id, 403);
+
+        $siblingsCount = AiAgent::query()
+            ->where('project_id', $project->id)
+            ->where('division_id', $agent->division_id)
+            ->count();
+
+        if ($siblingsCount <= 1) {
+            return back()->with('error', 'Setiap divisi minimal harus memiliki 1 AI Agent. Tambahkan agent lain terlebih dahulu jika ingin menggantinya.');
+        }
+
+        $fallbackAgent = AiAgent::query()
+            ->where('project_id', $project->id)
+            ->where('division_id', $agent->division_id)
+            ->where('id', '!=', $agent->id)
+            ->orderBy('id')
+            ->first();
+
+        if ($fallbackAgent) {
+            Task::query()
+                ->where('project_id', $project->id)
+                ->where('ai_agent_id', $agent->id)
+                ->update(['ai_agent_id' => $fallbackAgent->id]);
+        }
+
+        $name = $agent->name;
+        $agent->delete();
+
+        return back()->with('success', 'AI Agent "'.$name.'" berhasil dihapus dari divisi.');
     }
 
     public function updateAgentStatus(Request $request, AiAgent $agent): RedirectResponse
@@ -62,14 +229,15 @@ class DivisionController extends Controller
         $division = Division::query()
             ->where('project_id', $project->id)
             ->where('slug', $slug)
-            ->with('aiAgent')
+            ->with(['aiAgent', 'aiAgents'])
             ->firstOrFail();
 
         if (! $request->user()->canAccessDivision($project, $division)) {
             abort(403, 'Anda tidak memiliki hak akses untuk divisi ini.');
         }
 
-        $agent = $division->aiAgent;
+        $agents = $division->aiAgents;
+        $agent = $agents->first();
         $tasks = Task::query()
             ->where('project_id', $project->id)
             ->where('division_id', $division->id)
@@ -119,7 +287,7 @@ class DivisionController extends Controller
             $extra['website_metrics'] = WebsiteMetric::query()->where('project_id', $project->id)->orderByDesc('recorded_date')->limit(10)->get();
         }
 
-        return view('divisions.show', compact('division', 'agent', 'tasks', 'menus', 'profile', 'extra', 'project'));
+        return view('divisions.show', compact('division', 'agent', 'agents', 'tasks', 'menus', 'profile', 'extra', 'project'));
     }
 
     public function runDivisionTool(Request $request, string $slug, AIManagerService $aiManager): RedirectResponse
@@ -130,10 +298,13 @@ class DivisionController extends Controller
         $division = Division::query()
             ->where('project_id', $project->id)
             ->where('slug', $slug)
-            ->with('aiAgent')
+            ->with(['aiAgent', 'aiAgents'])
             ->firstOrFail();
 
-        $agent = $division->aiAgent;
+        $selectedAgentId = $request->integer('ai_agent_id');
+        $agent = $selectedAgentId
+            ? ($division->aiAgents->firstWhere('id', $selectedAgentId) ?? $division->aiAgent)
+            : $division->aiAgent;
         abort_unless($agent !== null, 404);
 
         $validated = $request->validate([
