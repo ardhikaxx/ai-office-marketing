@@ -19,7 +19,6 @@ use App\Models\MarketingTarget;
 use App\Models\Message;
 use App\Models\Order;
 use App\Models\Partner;
-use App\Models\ProjectMember;
 use App\Models\Promotion;
 use App\Models\Report;
 use App\Models\Setting;
@@ -45,21 +44,6 @@ class DatabaseSeeder extends Seeder
                 'phone' => '0812-3456-7890',
                 'job_title' => 'Pemilik Usaha & Administrator',
                 'avatar_color' => '#2563EB',
-                'theme_preference' => 'dark',
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        $staff = User::query()->firstOrCreate(
-            ['email' => 'staff@aiofficemarketing.local'],
-            [
-                'name' => 'Siti Rahmawati',
-                'password' => Hash::make('Staff12345!'),
-                'role' => 'member',
-                'phone' => '0856-9876-5432',
-                'job_title' => 'Staff Admin & Konten Warung',
-                'avatar_color' => '#7C3AED',
                 'theme_preference' => 'dark',
                 'is_active' => true,
                 'email_verified_at' => now(),
@@ -124,14 +108,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Attach staff member to demo project
-        ProjectMember::query()->firstOrCreate(
-            ['project_id' => $project->id, 'user_id' => $staff->id],
-            ['role' => 'member', 'allowed_divisions' => null]
-        );
-
         $admin->update(['active_project_id' => $project->id]);
-        $staff->update(['active_project_id' => $project->id]);
 
         $divisions = Division::query()->where('project_id', $project->id)->get()->keyBy('code');
         $agents = AiAgent::query()->where('project_id', $project->id)->get()->keyBy('slug');
@@ -746,7 +723,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'final',
         ]);
 
-        // 15. Seed Internal Notifications for Admin & Staff
+        // 15. Seed Internal Notifications for Administrator
         $notifications = [
             ['type' => 'approval_waiting', 'title' => '3 Usulan Menunggu Persetujuan Anda', 'message' => 'Kalender Konten Minggu ke-6, Promo Flash Sale 20 Porsi, dan Realokasi Budget Iklan siap ditinjau di Approval Center.', 'url' => '/approvals'],
             ['type' => 'task_blocked', 'title' => '2 Tugas Berstatus Terkendala', 'message' => 'T-057 (Pemasangan Meta Pixel) dan T-072 (Penawaran Food Blogger) membutuhkan perhatian segera.', 'url' => '/tasks?status=terkendala'],
@@ -754,18 +731,16 @@ class DatabaseSeeder extends Seeder
             ['type' => 'weekly_evaluation', 'title' => 'Pengingat Input KPI Mingguan Hari Jumat', 'message' => 'Jangan lupa memperbarui angka KPI mingguan setiap hari Jumat agar grafik progres tetap akurat.', 'url' => '/kpis'],
         ];
 
-        foreach ([$admin, $staff] as $recipient) {
-            foreach ($notifications as $notif) {
-                AppNotification::query()->create([
-                    'project_id' => $project->id,
-                    'user_id' => $recipient->id,
-                    'type' => $notif['type'],
-                    'title' => $notif['title'],
-                    'message' => $notif['message'],
-                    'action_url' => $notif['url'],
-                    'is_read' => false,
-                ]);
-            }
+        foreach ($notifications as $notif) {
+            AppNotification::query()->create([
+                'project_id' => $project->id,
+                'user_id' => $admin->id,
+                'type' => $notif['type'],
+                'title' => $notif['title'],
+                'message' => $notif['message'],
+                'action_url' => $notif['url'],
+                'is_read' => false,
+            ]);
         }
 
         // 16. Default AI Settings (No plaintext API keys — configurable from AI Provider Settings)
