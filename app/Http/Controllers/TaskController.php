@@ -111,10 +111,11 @@ class TaskController extends Controller
         $project = $request->attributes->get('activeProject');
         abort_unless($task->project_id === $project->id, 403);
 
-        $task->load(['division', 'aiAgent', 'histories.user', 'histories.aiAgent']);
+        $task->load(['division.aiAgents', 'aiAgent', 'histories.user', 'histories.aiAgent']);
         $divisions = Division::query()->where('project_id', $project->id)->orderBy('sort_order')->get();
+        $divisionAgents = $task->division?->aiAgents ?? collect();
 
-        return view('tasks.show', compact('task', 'divisions'));
+        return view('tasks.show', compact('task', 'divisions', 'divisionAgents'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -177,6 +178,7 @@ class TaskController extends Controller
         $validated = $request->validate([
             'status' => ['required', 'in:belum_mulai,proses,selesai,terkendala'],
             'priority' => ['nullable', 'in:rendah,sedang,tinggi'],
+            'ai_agent_id' => ['nullable', 'integer', 'exists:ai_agents,id'],
             'pic_name' => ['nullable', 'string', 'max:100'],
             'target_week' => ['nullable', 'integer', 'min:1', 'max:12'],
             'due_date' => ['nullable', 'date'],
@@ -191,9 +193,18 @@ class TaskController extends Controller
             $attachmentPath = $request->file('attachment')->store('task-deliverables/'.$project->id, 'public');
         }
 
+        $assignedAgentId = $task->ai_agent_id;
+        if (! empty($validated['ai_agent_id'])) {
+            $validAgent = $project->aiAgents()->find($validated['ai_agent_id']);
+            if ($validAgent) {
+                $assignedAgentId = $validAgent->id;
+            }
+        }
+
         $task->update([
             'status' => $validated['status'],
             'priority' => $validated['priority'] ?? $task->priority,
+            'ai_agent_id' => $assignedAgentId,
             'pic_name' => $validated['pic_name'] ?? $task->pic_name,
             'target_week' => $validated['target_week'] ?? $task->target_week,
             'due_date' => $validated['due_date'] ?? $task->due_date,
