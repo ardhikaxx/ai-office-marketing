@@ -61,7 +61,7 @@ class DashboardController extends Controller
         // 7 Division cards calculated from database
         $divisions = Division::query()
             ->where('project_id', $project->id)
-            ->with('aiAgent')
+            ->with(['aiAgent', 'aiAgents'])
             ->withCount([
                 'tasks as total_tasks' => function ($q) use ($weekFilter, $monthFilter): void {
                     if ($weekFilter) {
