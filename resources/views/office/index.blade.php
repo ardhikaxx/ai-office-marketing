@@ -127,9 +127,14 @@
                 <button type="button" onclick="window.office3dApi?.focusRoom('{{ $room['slug'] }}', true)" class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left hover:bg-[#18233D] transition cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $room['color_hex'] }}"></span>
-                        <span class="text-xs font-medium text-white truncate">{{ $room['agent']['name'] ?? $room['short_name'] }}</span>
+                        <span class="text-xs font-medium text-white truncate">{{ ($room['agents_count'] ?? 1) > 1 ? $room['short_name'] : ($room['agent']['name'] ?? $room['short_name']) }}</span>
                     </div>
-                    <span class="h-2 w-2 shrink-0 rounded-full {{ $statusDot }}" title="{{ $room['agent']['status_label'] ?? 'Available' }}"></span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        @if(($room['agents_count'] ?? 1) > 1)
+                            <span class="rounded-full bg-blue-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-blue-300">{{ $room['agents_count'] }} AI</span>
+                        @endif
+                        <span class="h-2 w-2 rounded-full {{ $statusDot }}" title="{{ $room['agent']['status_label'] ?? 'Available' }}"></span>
+                    </div>
                 </button>
             @endforeach
         </div>
@@ -160,6 +165,15 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5 space-y-5">
+            <!-- Multi-Agent Switcher inside Room Drawer -->
+            <div id="drawer-agents-switcher-wrap">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="drawer-agents-count-label" class="text-[11px] font-semibold text-slate-400">AI Agent di Ruangan Ini</span>
+                    <button type="button" onclick="openOfficeAddAgentModal()" class="text-[11px] font-semibold text-blue-400 hover:underline cursor-pointer">+ Tambah AI</button>
+                </div>
+                <div id="drawer-agents-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
             <p id="drawer-agent-tagline" class="text-xs text-slate-300 leading-relaxed"></p>
 
             <!-- Plain-Indonesian Quick Action Buttons -->
@@ -190,6 +204,33 @@
             </a>
         </div>
     </div>
+
+    <!-- Quick Add AI Agent Modal Directly Inside Office 3D -->
+    <div id="modal-office-add-agent" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-2xl border border-[#243253] bg-[#11182C] p-6 text-xs shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Tambah AI Agent di Ruangan Ini</h2>
+                    <p id="office-add-agent-div-label" class="text-[11px] text-slate-400">Karakter & meja baru akan langsung tampil di kantor 3D.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-office-add-agent').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form method="POST" action="{{ route('agents.store') }}" class="space-y-3">
+                @csrf
+                <input type="hidden" name="division_id" id="office_add_division_id">
+                <div><label class="block text-slate-300 mb-1">Nama AI Agent</label><input type="text" name="name" required placeholder="Contoh: TikTok Scriptwriter" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                <div><label class="block text-slate-300 mb-1">Keahlian / Peran</label><input type="text" name="role_title" required placeholder="Contoh: Spesialis Video Pendek" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                <div class="grid grid-cols-3 gap-3 items-end">
+                    <div class="col-span-2"><label class="block text-slate-300 mb-1">Deskripsi Singkat (Opsional)</label><input type="text" name="tagline" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                    <div><label class="block text-slate-300 mb-1">Warna 3D</label><input type="color" name="avatar_color" id="office_add_color" value="#3B82F6" class="h-9 w-full rounded-xl border border-[#243253] bg-[#0D1426] p-1 cursor-pointer"></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-office-add-agent').classList.add('hidden')" class="rounded-xl border border-[#243253] px-4 py-2 text-slate-300 cursor-pointer">Batal</button>
+                    <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-500 cursor-pointer">Tambahkan Agent</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -208,22 +249,19 @@
         return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
     }
 
-    function openRoomDrawer(room) {
-        const drawer = document.getElementById('room-drawer');
-        const agent = room.agent || {};
-        document.getElementById('drawer-color-dot').style.backgroundColor = room.color_hex;
+    let activeDrawerRoom = null;
+
+    function renderDrawerAgent(room, agent) {
+        document.getElementById('drawer-color-dot').style.backgroundColor = agent.avatar_color || room.color_hex;
         document.getElementById('drawer-agent-name').textContent = agent.name || room.short_name;
-        document.getElementById('drawer-room-name').textContent = room.name;
+        document.getElementById('drawer-room-name').textContent = `${room.name} • ${agent.role_title || ''}`;
 
         const badge = document.getElementById('drawer-agent-status');
         badge.textContent = agent.status_label || 'Available';
         badge.className = `rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeStyle(agent.status)}`;
 
         document.getElementById('drawer-agent-tagline').textContent = agent.tagline || room.description;
-        document.getElementById('drawer-task-summary').textContent = `${room.stats.completed}/${room.stats.total} selesai (${room.stats.percent}%)`;
-        document.getElementById('drawer-task-bar').style.width = `${room.stats.percent}%`;
         document.getElementById('drawer-chat-link').href = agent.chat_url || room.division_url;
-        document.getElementById('drawer-division-link').href = room.division_url;
 
         const qaWrap = document.getElementById('drawer-quick-actions');
         qaWrap.innerHTML = '';
@@ -235,11 +273,49 @@
             qaWrap.appendChild(a);
         });
 
+        const pillsWrap = document.getElementById('drawer-agents-pills');
+        pillsWrap.innerHTML = '';
+        const list = (room.agents && room.agents.length > 0) ? room.agents : [agent];
+        document.getElementById('drawer-agents-count-label').textContent = `AI Agent di Ruangan Ini (${list.length})`;
+        list.forEach((ag) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const selected = ag.slug === agent.slug;
+            btn.className = selected
+                ? 'inline-flex items-center gap-1.5 rounded-lg border border-blue-500 bg-blue-600/25 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer'
+                : 'inline-flex items-center gap-1.5 rounded-lg border border-[#243253] bg-[#0D1426] px-2.5 py-1 text-[11px] text-slate-300 hover:text-white cursor-pointer';
+            btn.innerHTML = `<span class="h-2 w-2 rounded-full" style="background-color:${ag.avatar_color || room.color_hex}"></span>${ag.name}`;
+            btn.onclick = () => renderDrawerAgent(room, ag);
+            pillsWrap.appendChild(btn);
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openRoomDrawer(room, preferredAgentSlug = null) {
+        activeDrawerRoom = room;
+        const drawer = document.getElementById('room-drawer');
+        const list = (room.agents && room.agents.length > 0) ? room.agents : (room.agent ? [room.agent] : []);
+        const selectedAgent = (preferredAgentSlug && list.find(a => a.slug === preferredAgentSlug)) || list[0] || {};
+
+        document.getElementById('drawer-task-summary').textContent = `${room.stats.completed}/${room.stats.total} selesai (${room.stats.percent}%)`;
+        document.getElementById('drawer-task-bar').style.width = `${room.stats.percent}%`;
+        document.getElementById('drawer-division-link').href = room.division_url;
+
+        renderDrawerAgent(room, selectedAgent);
+
         drawer.classList.remove('hidden');
         document.getElementById('hud-room-list')?.classList.add('md:hidden');
         document.getElementById('proximity-hud')?.classList.add('hidden');
-        if (window.lucide) window.lucide.createIcons();
     }
+
+    window.openOfficeAddAgentModal = function () {
+        if (!activeDrawerRoom) return;
+        document.getElementById('office_add_division_id').value = activeDrawerRoom.id;
+        document.getElementById('office_add_color').value = activeDrawerRoom.color_hex || '#3B82F6';
+        document.getElementById('office-add-agent-div-label').textContent = `Ruangan: ${activeDrawerRoom.name}. Karakter & meja baru langsung muncul di Kantor 3D.`;
+        document.getElementById('modal-office-add-agent').classList.remove('hidden');
+    };
 
     window.closeRoomDrawer = function () {
         document.getElementById('room-drawer')?.classList.add('hidden');
@@ -268,7 +344,7 @@
             payload,
             dashboardUrl,
             onWebGLUnsupported: () => showFallback('WebGL tidak tersedia di browser ini. Anda tetap bisa menjalankan seluruh fitur lewat mode kartu sederhana.'),
-            onSelectRoom: (room) => openRoomDrawer(room),
+            onSelectRoom: (room, preferredAgentSlug) => openRoomDrawer(room, preferredAgentSlug),
             onCameraModeChange: (mode) => {
                 const isFpv = mode === 'first_person';
                 const btn = document.getElementById('btn-toggle-fpv');
