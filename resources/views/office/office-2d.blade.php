@@ -32,7 +32,14 @@
                                 <x-status-badge :status="$room['agent']['status'] ?? 'available'" />
                             </div>
                             <h3 class="mt-2 text-sm font-bold text-white">{{ $room['room_label'] }}</h3>
-                            <p class="text-xs font-semibold text-blue-300">{{ $room['agent']['name'] ?? '-' }} — {{ $room['short_name'] }}</p>
+                            <div class="mt-1.5 flex flex-wrap gap-1">
+                                @foreach($room['agents'] ?? [] as $rag)
+                                    <a href="{{ $rag['chat_url'] }}" class="inline-flex items-center gap-1 rounded-md border border-[#243253] bg-[#0D1426] px-2 py-0.5 text-[10px] font-semibold text-blue-300 hover:border-blue-500 hover:text-white">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: {{ $rag['avatar_color'] }}"></span>
+                                        {{ $rag['name'] }}
+                                    </a>
+                                @endforeach
+                            </div>
                             <p class="mt-1.5 text-[11px] text-slate-400 line-clamp-2">{{ $room['agent']['current_activity'] ?? $room['description'] }}</p>
                             <div class="mt-3">
                                 <div class="flex justify-between text-[11px] text-slate-400 mb-1">
@@ -99,7 +106,14 @@
                                 <x-status-badge :status="$room['agent']['status'] ?? 'available'" />
                             </div>
                             <h3 class="mt-2 text-sm font-bold text-white">{{ $room['room_label'] }}</h3>
-                            <p class="text-xs font-semibold text-blue-300">{{ $room['agent']['name'] ?? '-' }} — {{ $room['short_name'] }}</p>
+                            <div class="mt-1.5 flex flex-wrap gap-1">
+                                @foreach($room['agents'] ?? [] as $rag)
+                                    <a href="{{ $rag['chat_url'] }}" class="inline-flex items-center gap-1 rounded-md border border-[#243253] bg-[#0D1426] px-2 py-0.5 text-[10px] font-semibold text-blue-300 hover:border-blue-500 hover:text-white">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: {{ $rag['avatar_color'] }}"></span>
+                                        {{ $rag['name'] }}
+                                    </a>
+                                @endforeach
+                            </div>
                             <p class="mt-1.5 text-[11px] text-slate-400 line-clamp-2">{{ $room['agent']['current_activity'] ?? $room['description'] }}</p>
                             <div class="mt-3">
                                 <div class="flex justify-between text-[11px] text-slate-400 mb-1">
