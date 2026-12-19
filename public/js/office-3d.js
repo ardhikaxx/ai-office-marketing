@@ -363,14 +363,16 @@ export function initOffice3D(config) {
         topBeam.position.set(room.x, 2.45, room.z + (isNorth ? roomD / 2 : -roomD / 2));
         roomGroup.add(topBeam);
 
-        // Floating 3D Room Nameplate Sign (tilted slightly toward camera for crisp isometric legibility)
+        // Floating 3D Room Nameplate Sign (crisp & readable from both Isometric and First-Person POV)
         const agentName = room.agent ? room.agent.name : 'AI Agent';
+        const signFaceMat = new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, agentName, room.color_hex || '#3B82F6') });
+        const signSideMat = new THREE.MeshStandardMaterial({ color: 0x0d1426, roughness: 0.5 });
         const signMesh = new THREE.Mesh(
             new THREE.BoxGeometry(4.6, 1.25, 0.12),
-            new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, agentName, room.color_hex || '#3B82F6') })
+            [signSideMat, signSideMat, signSideMat, signSideMat, signFaceMat, signFaceMat]
         );
         signMesh.position.set(room.x, 3.25, room.z + (isNorth ? roomD / 2 : -roomD / 2));
-        signMesh.rotation.x = -0.26;
+        signMesh.rotation.x = isNorth ? -0.1 : 0.1;
         signMesh.userData = { type: 'room', roomSlug: room.slug };
         roomGroup.add(signMesh);
         clickableMeshes.push(signMesh);
@@ -566,9 +568,14 @@ export function initOffice3D(config) {
     player.position.set(0, 0, 0.4);
     scene.add(player);
 
-    // 11. Keyboard Movement & Interaction State
+    // 11. Keyboard Movement, First-Person POV & Interaction State
     const keys = { w: false, a: false, s: false, d: false, up: false, down: false, left: false, right: false };
-    let followPlayer = false;
+    let cameraMode = 'isometric'; // 'isometric' | 'first_person' | 'follow' | 'top'
+    let fpYaw = Math.PI; // Facing North (-Z) toward Strategy/Content/Visual/Community
+    let fpPitch = -0.05;
+    let fpWalkPhase = 0;
+    let isLookingDrag = false;
+    let lastPointerPos = { x: 0, y: 0 };
     let cameraTargetGoal = null;
     let cameraPosGoal = null;
     let nearestInteractable = null;
@@ -576,6 +583,15 @@ export function initOffice3D(config) {
     window.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         const k = e.key.toLowerCase();
+
+        if (e.key === 'Escape') {
+            if (cameraMode === 'first_person') {
+                setCameraView('isometric');
+            }
+            return;
+        }
+
+        const isWasd = k === 'w' || k === 'a' || k === 's' || k === 'd';
         if (k === 'w') keys.w = true;
         if (k === 'a') keys.a = true;
         if (k === 's') keys.s = true;
@@ -584,6 +600,12 @@ export function initOffice3D(config) {
         if (e.key === 'ArrowDown') { keys.down = true; e.preventDefault(); }
         if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
         if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+
+        // Automatically enter First-Person POV when pressing WASD to walk
+        if (isWasd && cameraMode !== 'first_person') {
+            setCameraView('first_person');
+        }
+
         if (k === 'e' || e.key === 'Enter') {
             if (nearestInteractable) {
                 triggerInteraction(nearestInteractable);
@@ -611,18 +633,37 @@ export function initOffice3D(config) {
         }
     }
 
-    // 12. Direct Raycasting Click & Hover Cursor
+    // 12. Direct Raycasting Click, Hover Cursor & First-Person Mouse Look
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
         pointerDownPos = { x: e.clientX, y: e.clientY };
-        cameraTargetGoal = null;
-        cameraPosGoal = null;
+        lastPointerPos = { x: e.clientX, y: e.clientY };
+        if (cameraMode === 'first_person') {
+            isLookingDrag = true;
+            renderer.domElement.style.cursor = 'grabbing';
+        } else {
+            cameraTargetGoal = null;
+            cameraPosGoal = null;
+        }
+    });
+
+    window.addEventListener('pointerup', () => {
+        isLookingDrag = false;
     });
 
     renderer.domElement.addEventListener('pointermove', (e) => {
+        if (cameraMode === 'first_person' && isLookingDrag) {
+            const dx = e.clientX - lastPointerPos.x;
+            const dy = e.clientY - lastPointerPos.y;
+            lastPointerPos = { x: e.clientX, y: e.clientY };
+            fpYaw -= dx * 0.0045;
+            fpPitch = THREE.MathUtils.clamp(fpPitch - dy * 0.0035, -0.55, 0.45);
+            return;
+        }
+
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -634,7 +675,7 @@ export function initOffice3D(config) {
     renderer.domElement.addEventListener('pointerup', (e) => {
         const dx = Math.abs(e.clientX - pointerDownPos.x);
         const dy = Math.abs(e.clientY - pointerDownPos.y);
-        if (dx > 6 || dy > 6) return; // Dragged camera, not a click
+        if (dx > 6 || dy > 6) return; // Dragged camera / looked around, not a click
 
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -652,34 +693,57 @@ export function initOffice3D(config) {
         }
     });
 
-    // 13. Public Controller API (Focus Room, Camera Presets, Live Status Refresh)
+    // 13. Public Controller API (Focus Room, Camera Presets + First-Person POV, Live Status Refresh)
     function focusRoom(slug, openDrawer = true) {
         const ref = roomRefs.get(slug);
         if (!ref) return;
-        followPlayer = false;
         player.position.set(ref.doorX, 0, ref.doorZ);
-        const zOffset = ref.room.z < 0 ? 11.5 : 12.5;
-        cameraTargetGoal = new THREE.Vector3(ref.room.x, 1.0, ref.room.z);
-        cameraPosGoal = new THREE.Vector3(ref.room.x + 2.5, 11.5, ref.room.z + zOffset);
+
+        if (cameraMode === 'first_person') {
+            // Stand outside doorway facing straight into the room & AI Agent
+            fpYaw = Math.atan2(ref.room.x - ref.doorX, ref.room.z - ref.doorZ);
+            fpPitch = -0.06;
+        } else {
+            cameraMode = 'isometric';
+            controls.enabled = true;
+            player.visible = true;
+            const zOffset = ref.room.z < 0 ? 11.5 : 12.5;
+            cameraTargetGoal = new THREE.Vector3(ref.room.x, 1.0, ref.room.z);
+            cameraPosGoal = new THREE.Vector3(ref.room.x + 2.5, 11.5, ref.room.z + zOffset);
+            config.onCameraModeChange?.('isometric');
+        }
+
         if (openDrawer) {
             config.onSelectRoom?.(ref.room);
         }
     }
 
     function setCameraView(mode) {
-        if (mode === 'isometric') {
-            followPlayer = false;
-            cameraTargetGoal = new THREE.Vector3(2.0, 0.5, 0);
-            cameraPosGoal = new THREE.Vector3(-2, 26, 34);
-        } else if (mode === 'top') {
-            followPlayer = false;
-            cameraTargetGoal = new THREE.Vector3(0, 0, 0);
-            cameraPosGoal = new THREE.Vector3(0, 36, 4);
-        } else if (mode === 'follow') {
-            followPlayer = true;
+        cameraMode = mode;
+
+        if (mode === 'first_person') {
+            controls.enabled = false;
+            player.visible = false;
             cameraTargetGoal = null;
             cameraPosGoal = null;
+            fpPitch = -0.05;
+        } else {
+            controls.enabled = true;
+            player.visible = true;
+            isLookingDrag = false;
+            if (mode === 'isometric') {
+                cameraTargetGoal = new THREE.Vector3(2.0, 0.5, 0);
+                cameraPosGoal = new THREE.Vector3(-2, 26, 34);
+            } else if (mode === 'top') {
+                cameraTargetGoal = new THREE.Vector3(0, 0, 0);
+                cameraPosGoal = new THREE.Vector3(0, 36, 4);
+            } else if (mode === 'follow') {
+                cameraTargetGoal = null;
+                cameraPosGoal = null;
+            }
         }
+
+        config.onCameraModeChange?.(mode);
     }
 
     function updateLiveRooms(updatedRooms) {
@@ -708,47 +772,107 @@ export function initOffice3D(config) {
     // 15. Main Animation Loop
     const clock = new THREE.Clock();
     const moveVec = new THREE.Vector3();
+    const fpDesiredPos = new THREE.Vector3();
+    const fpLookAt = new THREE.Vector3();
 
     function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.getElapsedTime();
 
-        // Player Movement (WASD / Arrows)
-        moveVec.set(0, 0, 0);
-        if (keys.w || keys.up) moveVec.z -= 1;
-        if (keys.s || keys.down) moveVec.z += 1;
-        if (keys.a || keys.left) moveVec.x -= 1;
-        if (keys.d || keys.right) moveVec.x += 1;
-
-        if (moveVec.lengthSq() > 0) {
-            moveVec.normalize();
-            const speed = 7.8;
-            player.position.x = THREE.MathUtils.clamp(player.position.x + moveVec.x * speed * dt, -18.5, 18.5);
-            player.position.z = THREE.MathUtils.clamp(player.position.z + moveVec.z * speed * dt, -12.2, 12.2);
-            player.rotation.y = Math.atan2(moveVec.x, moveVec.z);
-            playerBody.position.y = 0.85 + Math.abs(Math.sin(elapsed * 12)) * 0.08;
-            playerHead.position.y = 1.58 + Math.abs(Math.sin(elapsed * 12)) * 0.08;
-            cameraTargetGoal = null;
-            cameraPosGoal = null;
-        } else {
-            playerBody.position.y = 0.85 + Math.sin(elapsed * 2.5) * 0.02;
-            playerHead.position.y = 1.58 + Math.sin(elapsed * 2.5) * 0.02;
+        // Smooth FOV transition (62 deg immersive First-Person vs 42 deg Isometric)
+        const targetFov = cameraMode === 'first_person' ? 62 : 42;
+        if (Math.abs(camera.fov - targetFov) > 0.1) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.12);
+            camera.updateProjectionMatrix();
         }
 
-        // Follow Player camera option
-        if (followPlayer) {
-            const desiredTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
-            const desiredPos = new THREE.Vector3(player.position.x, 11.5, player.position.z + 12.5);
-            controls.target.lerp(desiredTarget, 0.08);
-            camera.position.lerp(desiredPos, 0.08);
-        } else if (cameraTargetGoal && cameraPosGoal) {
-            controls.target.lerp(cameraTargetGoal, 0.08);
-            camera.position.lerp(cameraPosGoal, 0.08);
-            if (camera.position.distanceTo(cameraPosGoal) < 0.25) {
+        if (cameraMode === 'first_person') {
+            // ArrowLeft / ArrowRight turn head smoothly for keyboard-only navigation
+            const turnSpeed = 2.1;
+            if (keys.left) fpYaw += turnSpeed * dt;
+            if (keys.right) fpYaw -= turnSpeed * dt;
+
+            // Compute forward & right vectors from current look direction (fpYaw)
+            const forwardX = Math.sin(fpYaw);
+            const forwardZ = Math.cos(fpYaw);
+            const rightX = -Math.cos(fpYaw);
+            const rightZ = Math.sin(fpYaw);
+
+            let fwdInput = 0;
+            let strafeInput = 0;
+            if (keys.w || keys.up) fwdInput += 1;
+            if (keys.s || keys.down) fwdInput -= 1;
+            if (keys.d) strafeInput += 1;
+            if (keys.a) strafeInput -= 1;
+
+            moveVec.set(
+                forwardX * fwdInput + rightX * strafeInput,
+                0,
+                forwardZ * fwdInput + rightZ * strafeInput
+            );
+
+            const isMoving = moveVec.lengthSq() > 0;
+            if (isMoving) {
+                moveVec.normalize();
+                const speed = 7.4;
+                player.position.x = THREE.MathUtils.clamp(player.position.x + moveVec.x * speed * dt, -18.5, 18.5);
+                player.position.z = THREE.MathUtils.clamp(player.position.z + moveVec.z * speed * dt, -12.2, 12.2);
+                fpWalkPhase += dt * 11;
+            }
+            player.rotation.y = fpYaw;
+
+            // Eye-level camera with subtle walking head-bob
+            const bobY = isMoving ? Math.sin(fpWalkPhase) * 0.045 : Math.sin(elapsed * 1.8) * 0.008;
+            fpDesiredPos.set(player.position.x, 1.68 + bobY, player.position.z);
+            camera.position.lerp(fpDesiredPos, 0.22);
+
+            const cosPitch = Math.cos(fpPitch);
+            fpLookAt.set(
+                camera.position.x + Math.sin(fpYaw) * cosPitch * 6,
+                camera.position.y + Math.sin(fpPitch) * 6,
+                camera.position.z + Math.cos(fpYaw) * cosPitch * 6
+            );
+            camera.lookAt(fpLookAt);
+        } else {
+            // Isometric / Top / Follow Player Movement (Arrows)
+            moveVec.set(0, 0, 0);
+            if (keys.up) moveVec.z -= 1;
+            if (keys.down) moveVec.z += 1;
+            if (keys.left) moveVec.x -= 1;
+            if (keys.right) moveVec.x += 1;
+
+            if (moveVec.lengthSq() > 0) {
+                moveVec.normalize();
+                const speed = 7.8;
+                player.position.x = THREE.MathUtils.clamp(player.position.x + moveVec.x * speed * dt, -18.5, 18.5);
+                player.position.z = THREE.MathUtils.clamp(player.position.z + moveVec.z * speed * dt, -12.2, 12.2);
+                player.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+                fpYaw = player.rotation.y;
+                playerBody.position.y = 0.85 + Math.abs(Math.sin(elapsed * 12)) * 0.08;
+                playerHead.position.y = 1.58 + Math.abs(Math.sin(elapsed * 12)) * 0.08;
                 cameraTargetGoal = null;
                 cameraPosGoal = null;
+            } else {
+                playerBody.position.y = 0.85 + Math.sin(elapsed * 2.5) * 0.02;
+                playerHead.position.y = 1.58 + Math.sin(elapsed * 2.5) * 0.02;
             }
+
+            if (cameraMode === 'follow') {
+                const desiredTarget = new THREE.Vector3(player.position.x, 1.0, player.position.z);
+                const desiredPos = new THREE.Vector3(player.position.x, 11.5, player.position.z + 12.5);
+                controls.target.lerp(desiredTarget, 0.08);
+                camera.position.lerp(desiredPos, 0.08);
+            } else if (cameraTargetGoal && cameraPosGoal) {
+                controls.target.lerp(cameraTargetGoal, 0.08);
+                camera.position.lerp(cameraPosGoal, 0.08);
+                if (camera.position.distanceTo(cameraPosGoal) < 0.25) {
+                    cameraTargetGoal = null;
+                    cameraPosGoal = null;
+                }
+            }
+
+            controls.update();
         }
 
         // Animate 7 AI Agents (Idle breathing + Typing/Working pulse + Status Orb rotation)
@@ -781,7 +905,6 @@ export function initOffice3D(config) {
             config.onProximityChange?.(closest);
         }
 
-        controls.update();
         renderer.render(scene, camera);
     }
 
@@ -790,9 +913,12 @@ export function initOffice3D(config) {
     return {
         focusRoom,
         setCameraView,
+        getCameraMode: () => cameraMode,
+        toggleFirstPerson: () => setCameraView(cameraMode === 'first_person' ? 'isometric' : 'first_person'),
         updateLiveRooms,
         interactCurrent: () => nearestInteractable && triggerInteraction(nearestInteractable),
         zoomBy: (delta) => {
+            if (cameraMode === 'first_person') return;
             const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
             const len = THREE.MathUtils.clamp(dir.length() + delta, 8, 46);
             dir.setLength(len);
