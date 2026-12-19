@@ -13,10 +13,6 @@ class ActiveProjectService
      */
     public function accessibleProjects(User $user): Collection
     {
-        if ($user->isAdmin()) {
-            return Project::query()->orderByDesc('is_demo')->orderBy('name')->get();
-        }
-
         return Project::query()
             ->where(function ($query) use ($user): void {
                 $query->where('owner_id', $user->id)
