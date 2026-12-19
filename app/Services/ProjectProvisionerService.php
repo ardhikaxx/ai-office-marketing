@@ -53,7 +53,7 @@ class ProjectProvisionerService
         ProjectMember::query()->create([
             'project_id' => $project->id,
             'user_id' => $owner->id,
-            'role' => 'owner',
+            'role' => 'admin',
             'allowed_divisions' => null,
         ]);
 
