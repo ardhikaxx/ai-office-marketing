@@ -1,43 +1,60 @@
 @extends('layouts.app')
 
-@section('title', 'AI Agents — 7 Divisi')
+@section('title', 'Tim AI Agent — Multi-Agent per Divisi')
 
 @section('content')
     <x-page-header
-        title="Tim AI Agent (7 Divisi)"
-        subtitle="Pilih asisten AI yang Anda butuhkan — langsung klik Chat AI atau masuk ke ruang kerjanya."
-    />
+        :title="'Tim AI Agent (' . $agents->count() . ' Agent di 7 Divisi)'"
+        subtitle="Tambahkan beberapa AI Agent sesuai kebutuhan pada divisi mana saja. Setiap agent baru otomatis muncul di ruangan Kantor 3D dan ruang divisinya."
+    >
+        <button type="button" onclick="openAddAgentModal()" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition cursor-pointer">
+            <i data-lucide="user-plus" class="h-4 w-4"></i>
+            Tambah AI Agent
+        </button>
+    </x-page-header>
 
     @include('partials.tabs-agents')
 
+    <!-- Quick Division Filter Pills with Agent Counts -->
+    <div class="mb-6 flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onclick="filterAgentsByDiv('all', this)" class="div-filter-btn rounded-xl border border-blue-500 bg-blue-600/20 px-3.5 py-2 font-semibold text-white cursor-pointer">
+            Semua ({{ $agents->count() }})
+        </button>
+        @foreach($divisions as $div)
+            <button type="button" onclick="filterAgentsByDiv('{{ $div->id }}', this)" class="div-filter-btn inline-flex items-center gap-1.5 rounded-xl border border-[#243253] bg-[#11182C] px-3 py-2 font-semibold text-slate-300 hover:text-white cursor-pointer">
+                <span class="h-2 w-2 rounded-full" style="background-color: {{ $div->color_hex }}"></span>
+                <span>{{ $div->short_name }}</span>
+                <span class="rounded-full bg-[#18233D] px-1.5 py-0.5 font-mono text-[10px] text-blue-300">{{ $div->aiAgents->count() }}</span>
+            </button>
+        @endforeach
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         @foreach($agents as $agent)
-            <div class="rounded-2xl border border-[#243253] bg-[#11182C] p-5 flex flex-col justify-between gap-4 hover:border-blue-500/60 transition">
+            @php
+                $divAgentCount = $divisions->firstWhere('id', $agent->division_id)?->aiAgents->count() ?? 1;
+            @endphp
+            <div data-division-id="{{ $agent->division_id }}" class="agent-card rounded-2xl border border-[#243253] bg-[#11182C] p-5 flex flex-col justify-between gap-4 hover:border-blue-500/60 transition">
                 <div>
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
                             <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white" style="background-color: {{ $agent->avatar_color }}">
                                 {{ strtoupper(substr($agent->name, 0, 2)) }}
                             </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h2 class="text-sm font-bold text-white">{{ $agent->name }}</h2>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h2 class="text-sm font-bold text-white truncate">{{ $agent->name }}</h2>
                                     @if($agent->is_coordinator)
-                                        <span class="rounded bg-blue-500/20 border border-blue-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-blue-300">Project Lead</span>
+                                        <span class="shrink-0 rounded bg-blue-500/20 border border-blue-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-blue-300">Lead</span>
                                     @endif
                                 </div>
-                                <p class="text-[11px] text-slate-400">{{ $agent->division?->code }} • {{ $agent->division?->name }}</p>
+                                <p class="text-[11px] text-slate-400 truncate">{{ $agent->division?->short_name }} • {{ $agent->role_title }}</p>
                             </div>
                         </div>
                         <x-status-badge :status="$agent->status" />
                     </div>
 
                     <p class="mt-3 text-xs text-slate-300 leading-relaxed">{{ $agent->tagline }}</p>
-
-                    <div class="mt-3 rounded-xl border border-[#1E2B48] bg-[#0D1426] px-3 py-2 text-[11px] text-blue-300 flex items-center gap-2">
-                        <i data-lucide="activity" class="h-3.5 w-3.5 shrink-0"></i>
-                        <span class="truncate">{{ $agent->current_activity ?: 'Siap membantu tugas divisi Anda.' }}</span>
-                    </div>
 
                     <div class="mt-3 flex flex-wrap gap-1.5">
                         @foreach(array_slice($agent->quick_actions ?? [], 0, 2) as $qa)
@@ -49,8 +66,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-[#1E2B48] space-y-2.5">
-                    <div class="flex items-center justify-between text-[11px] text-slate-400">
-                        <span>{{ $agent->conversations_count }} percakapan • {{ $agent->ai_runs_count }} eksekusi</span>
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
                         <form method="POST" action="{{ route('agents.status', $agent) }}">
                             @csrf
                             @method('PATCH')
@@ -61,10 +77,19 @@
                                 <option value="offline" @selected($agent->status === 'offline')>Offline</option>
                             </select>
                         </form>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick='openEditAgentModal(@json($agent))' class="text-slate-300 hover:text-white cursor-pointer">Edit</button>
+                            @if($divAgentCount > 1)
+                                <form method="POST" action="{{ route('agents.destroy', $agent) }}" onsubmit="return confirmFormSubmit(this, 'Hapus AI Agent?', 'Agent {{ $agent->name }} akan dihapus dari divisi ini.', 'Ya, Hapus')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-rose-400 hover:text-rose-300 cursor-pointer">Hapus</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <a href="{{ route('agents.chat', $agent->slug) }}" class="rounded-xl bg-blue-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-500 transition">
-                            Buka AI Chat
+                            Chat AI
                         </a>
                         <a href="{{ route('divisions.show', $agent->division->slug) }}" class="rounded-xl border border-[#243253] bg-[#18233D] px-3 py-2 text-center text-xs font-semibold text-slate-200 hover:text-white transition">
                             Ruang Divisi
@@ -74,4 +99,125 @@
             </div>
         @endforeach
     </div>
+
+    <!-- Modal Tambah AI Agent Baru -->
+    <div id="modal-add-agent" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+        <div class="w-full max-w-lg rounded-2xl border border-[#243253] bg-[#11182C] p-6 text-xs max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Tambah AI Agent Baru</h2>
+                    <p class="text-[11px] text-slate-400">1 divisi dapat diisi beberapa AI Agent sesuai peran yang Anda butuhkan.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-add-agent').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form method="POST" action="{{ route('agents.store') }}" class="space-y-3.5">
+                @csrf
+                <div>
+                    <label class="block font-semibold text-slate-300 mb-1">Masukkan ke Divisi</label>
+                    <select name="division_id" id="add_agent_division_id" required class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                        @foreach($divisions as $d)
+                            <option value="{{ $d->id }}">{{ $d->code }} — {{ $d->name }} ({{ $d->aiAgents->count() }} agent saat ini)</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Nama AI Agent</label>
+                        <input type="text" name="name" required placeholder="Contoh: TikTok Scriptwriter" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Spesialisasi / Peran</label>
+                        <input type="text" name="role_title" required placeholder="Contoh: Penulis Naskah Video Pendek" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-slate-300 mb-1">Deskripsi Singkat (Opsional)</label>
+                        <input type="text" name="tagline" placeholder="Contoh: Membantu bikin ide & naskah TikTok viral harian" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Warna Karakter 3D</label>
+                        <input type="color" name="avatar_color" value="#3B82F6" class="h-10 w-full rounded-xl border border-[#243253] bg-[#0D1426] p-1 cursor-pointer">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-300 mb-1">Tugas Utama (Opsional, pisahkan koma/baris baru)</label>
+                    <textarea name="capabilities_text" rows="2" placeholder="Contoh: Membuat hook 3 detik TikTok, Naskah video menu promo, Ide konten tren kuliner" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-300 mb-1">Instruksi Sistem AI (Opsional — kosongkan agar dibuat otomatis)</label>
+                    <textarea name="system_instruction" rows="3" placeholder="Biarkan kosong jika tidak ingin menulis prompt teknis; sistem otomatis menyusun instruksi bahasa Indonesia yang aman." class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-add-agent').classList.add('hidden')" class="rounded-xl border border-[#243253] px-4 py-2 text-slate-300 cursor-pointer">Batal</button>
+                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-500 cursor-pointer">Simpan & Tambah ke Kantor 3D</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit AI Agent -->
+    <div id="modal-edit-agent" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+        <div class="w-full max-w-lg rounded-2xl border border-[#243253] bg-[#11182C] p-6 text-xs max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-white">Edit Profil AI Agent</h2>
+                <button type="button" onclick="document.getElementById('modal-edit-agent').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form id="edit-agent-form" method="POST" action="" class="space-y-3.5">
+                @csrf @method('PUT')
+                <div>
+                    <label class="block font-semibold text-slate-300 mb-1">Divisi</label>
+                    <select name="division_id" id="ea_division_id" required class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2.5 text-white">
+                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->code }} — {{ $d->name }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-semibold text-slate-300 mb-1">Nama AI Agent</label><input type="text" name="name" id="ea_name" required class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                    <div><label class="block font-semibold text-slate-300 mb-1">Spesialisasi / Peran</label><input type="text" name="role_title" id="ea_role_title" required class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 items-end">
+                    <div class="col-span-2"><label class="block font-semibold text-slate-300 mb-1">Deskripsi Singkat</label><input type="text" name="tagline" id="ea_tagline" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></div>
+                    <div><label class="block font-semibold text-slate-300 mb-1">Warna</label><input type="color" name="avatar_color" id="ea_color" class="h-10 w-full rounded-xl border border-[#243253] bg-[#0D1426] p-1 cursor-pointer"></div>
+                </div>
+                <div><label class="block font-semibold text-slate-300 mb-1">Instruksi Sistem AI</label><textarea name="system_instruction" id="ea_instruction" rows="4" class="w-full rounded-xl border border-[#243253] bg-[#0D1426] px-3 py-2 text-white"></textarea></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-edit-agent').classList.add('hidden')" class="rounded-xl border border-[#243253] px-4 py-2 text-slate-300 cursor-pointer">Batal</button>
+                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-500 cursor-pointer">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
+
+@push('scripts')
+<script>
+    function openAddAgentModal(divisionId) {
+        if (divisionId) {
+            document.getElementById('add_agent_division_id').value = divisionId;
+        }
+        document.getElementById('modal-add-agent').classList.remove('hidden');
+    }
+
+    function openEditAgentModal(agent) {
+        document.getElementById('edit-agent-form').action = `/agents/${agent.id}`;
+        document.getElementById('ea_division_id').value = agent.division_id;
+        document.getElementById('ea_name').value = agent.name;
+        document.getElementById('ea_role_title').value = agent.role_title;
+        document.getElementById('ea_tagline').value = agent.tagline || '';
+        document.getElementById('ea_color').value = agent.avatar_color || '#3B82F6';
+        document.getElementById('ea_instruction').value = agent.system_instruction || '';
+        document.getElementById('modal-edit-agent').classList.remove('hidden');
+    }
+
+    function filterAgentsByDiv(divId, btn) {
+        document.querySelectorAll('.div-filter-btn').forEach(b => {
+            b.className = 'div-filter-btn inline-flex items-center gap-1.5 rounded-xl border border-[#243253] bg-[#11182C] px-3 py-2 font-semibold text-slate-300 hover:text-white cursor-pointer';
+        });
+        btn.className = 'div-filter-btn inline-flex items-center gap-1.5 rounded-xl border border-blue-500 bg-blue-600/20 px-3.5 py-2 font-semibold text-white cursor-pointer';
+        document.querySelectorAll('.agent-card').forEach(card => {
+            const match = divId === 'all' || card.dataset.divisionId === String(divId);
+            card.classList.toggle('hidden', !match);
+        });
+    }
+</script>
+@endpush
