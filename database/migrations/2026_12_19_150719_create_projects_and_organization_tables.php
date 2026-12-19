@@ -28,7 +28,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('role', 30)->default('member');
+            $table->string('role', 30)->default('admin');
             $table->json('allowed_divisions')->nullable();
             $table->timestamps();
 
