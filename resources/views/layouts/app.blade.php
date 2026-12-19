@@ -89,7 +89,7 @@
 
     <div class="flex items-center gap-2.5">
         @isset($aiConnectionStatus)
-            <a href="{{ auth()->user()?->isAdmin() ? route('settings.ai') : route('agents.index') }}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition {{ $aiConnectionStatus['connected'] ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300' }}" title="Status Koneksi AI">
+            <a href="{{ route('settings.ai') }}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition {{ $aiConnectionStatus['connected'] ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300' }}" title="Status Koneksi AI">
                 <span class="h-2 w-2 rounded-full {{ $aiConnectionStatus['connected'] ? 'bg-emerald-400' : 'bg-amber-400' }}"></span>
                 <span>{{ $aiConnectionStatus['mode_label'] }}</span>
             </a>
@@ -144,7 +144,7 @@
             <div id="profile-dropdown" class="app-dropdown hidden absolute right-0 mt-2 w-52 rounded-2xl border border-[#243253] bg-[#11182C] p-1.5 shadow-2xl z-50">
                 <div class="border-b border-[#243253] px-3 py-2 mb-1">
                     <p class="text-xs font-semibold text-white truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-[11px] text-slate-400">{{ auth()->user()->isAdmin() ? 'Administrator' : 'Member / Staff' }}</p>
+                    <p class="text-[11px] text-slate-400">Administrator</p>
                 </div>
                 <a href="{{ route('settings.profile') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-[#18233D] hover:text-white">
                     <i data-lucide="user" class="h-3.5 w-3.5"></i> Profil Saya
@@ -152,11 +152,9 @@
                 <a href="{{ route('settings.project') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-[#18233D] hover:text-white">
                     <i data-lucide="store" class="h-3.5 w-3.5"></i> Info Warung & Menu
                 </a>
-                @if(auth()->user()->isAdmin())
-                    <a href="{{ route('settings.ai') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-[#18233D] hover:text-white">
-                        <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Pengaturan AI
-                    </a>
-                @endif
+                <a href="{{ route('settings.ai') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-[#18233D] hover:text-white">
+                    <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Pengaturan AI
+                </a>
                 <div class="my-1 border-t border-[#243253]"></div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
