@@ -35,4 +35,23 @@ return [
         ],
     ],
 
+    'ai' => [
+        'default_provider' => env('AI_DEFAULT_PROVIDER', 'gemini'),
+        'temperature' => (float) env('AI_TEMPERATURE', 0.7),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 2048),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+    ],
+
+    'claude' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-4-20250514'),
+        'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com/v1'),
+        'version' => env('ANTHROPIC_VERSION', '2023-06-01'),
+    ],
+
 ];
