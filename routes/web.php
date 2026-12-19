@@ -58,8 +58,11 @@ Route::middleware(['auth', 'project.active'])->group(function (): void {
     Route::get('/office/api/state', [OfficeController::class, 'state'])->name('office.state');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // AI Agents & 7 Division Workspaces
+    // AI Agents & 7 Division Workspaces (Multi-Agent per Division)
     Route::get('/agents', [DivisionController::class, 'agentsIndex'])->name('agents.index');
+    Route::post('/agents', [DivisionController::class, 'storeAgent'])->name('agents.store');
+    Route::put('/agents/{agent}', [DivisionController::class, 'updateAgent'])->name('agents.update');
+    Route::delete('/agents/{agent}', [DivisionController::class, 'destroyAgent'])->name('agents.destroy');
     Route::patch('/agents/{agent}/status', [DivisionController::class, 'updateAgentStatus'])->name('agents.status');
     Route::get('/divisions/{slug}', [DivisionController::class, 'show'])->name('divisions.show');
     Route::post('/divisions/{slug}/ai-tool', [DivisionController::class, 'runDivisionTool'])->middleware('throttle:ai-actions')->name('divisions.ai-tool');
@@ -166,7 +169,7 @@ Route::middleware(['auth', 'project.active'])->group(function (): void {
     Route::get('/reports/{report}/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
     Route::get('/reports/{report}/excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
 
-    // Settings (Project & Profile for members; AI Provider & User Management for Admins)
+    // Settings (Single-Role Administrator Access)
     Route::get('/settings/project', [SettingsController::class, 'project'])->name('settings.project');
     Route::post('/settings/project/new', [SettingsController::class, 'storeProject'])->name('settings.project.store');
     Route::put('/settings/project/profile', [SettingsController::class, 'updateBusinessProfile'])->name('settings.project.profile');
@@ -177,13 +180,11 @@ Route::middleware(['auth', 'project.active'])->group(function (): void {
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings/profile/password', [SettingsController::class, 'updatePassword'])->name('settings.profile.password');
 
-    Route::middleware('admin')->group(function (): void {
-        Route::get('/settings/ai', [SettingsController::class, 'ai'])->name('settings.ai');
-        Route::put('/settings/ai', [SettingsController::class, 'updateAi'])->name('settings.ai.update');
-        Route::post('/settings/ai/test', [SettingsController::class, 'testAiConnection'])->name('settings.ai.test');
+    Route::get('/settings/ai', [SettingsController::class, 'ai'])->name('settings.ai');
+    Route::put('/settings/ai', [SettingsController::class, 'updateAi'])->name('settings.ai.update');
+    Route::post('/settings/ai/test', [SettingsController::class, 'testAiConnection'])->name('settings.ai.test');
 
-        Route::get('/settings/users', [SettingsController::class, 'users'])->name('settings.users');
-        Route::post('/settings/users', [SettingsController::class, 'storeUser'])->name('settings.users.store');
-        Route::patch('/settings/users/{user}', [SettingsController::class, 'updateUser'])->name('settings.users.update');
-    });
+    Route::get('/settings/users', [SettingsController::class, 'users'])->name('settings.users');
+    Route::post('/settings/users', [SettingsController::class, 'storeUser'])->name('settings.users.store');
+    Route::patch('/settings/users/{user}', [SettingsController::class, 'updateUser'])->name('settings.users.update');
 });
