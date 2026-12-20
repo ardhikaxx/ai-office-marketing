@@ -5,23 +5,23 @@
 @section('content')
     <x-page-header
         title="Hasil Kerja AI"
-        subtitle="Semua hasil tugas dan draf yang dikerjakan oleh 7 AI Agent terkumpul rapi di sini. Anda bisa langsung membaca, menyalin, mengedit, atau menandai tugas selesai."
+        subtitle="Kumpulan draf tugas dan riwayat output dari tim AI."
     >
         <a href="{{ route('agents.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-spicy-paprika-600 px-4 py-2 text-xs font-semibold text-white hover:bg-spicy-paprika-500 transition">
             <i data-lucide="bot" class="h-4 w-4"></i>
-            Minta Bantuan AI Lagi
+            Chat Tim AI
         </a>
     </x-page-header>
 
     @include('partials.tabs-tasks')
 
-    <!-- Simple Filter by AI Agent -->
+    <!-- Filter by AI Agent -->
     <div class="mb-6 flex flex-wrap items-center gap-2 text-xs">
-        <a href="{{ route('ai-results.index') }}" class="rounded-xl border px-3.5 py-2 font-semibold transition {{ ! $agentFilter ? 'border-spicy-paprika-500 bg-spicy-paprika-500/20 text-pearl-beige-50' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
-            Semua AI Agent
+        <a href="{{ route('ai-results.index') }}" class="rounded-xl border px-3.5 py-1.5 font-semibold transition {{ ! $agentFilter ? 'border-spicy-paprika-500 bg-spicy-paprika-500/20 text-pearl-beige-50' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
+            Semua
         </a>
         @foreach($agents as $ag)
-            <a href="{{ route('ai-results.index', ['agent_id' => $ag->id]) }}" class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 font-semibold transition {{ $agentFilter === $ag->id ? 'border-spicy-paprika-500 bg-spicy-paprika-500/20 text-pearl-beige-50' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
+            <a href="{{ route('ai-results.index', ['agent_id' => $ag->id]) }}" class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-medium transition {{ $agentFilter === $ag->id ? 'border-spicy-paprika-500 bg-spicy-paprika-500/20 text-pearl-beige-50' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
                 <span class="h-2 w-2 rounded-full" style="background-color: {{ $ag->avatar_color }}"></span>
                 {{ $ag->name }}
             </a>
@@ -30,27 +30,19 @@
 
     <!-- Section 1: Hasil Tugas dari AI -->
     <div class="mb-8">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <h2 class="text-sm font-bold text-pearl-beige-50 flex items-center gap-2">
-                    <i data-lucide="sparkles" class="h-4 w-4 text-dark-khaki-300"></i>
-                    Hasil Tugas yang Dikerjakan AI ({{ $tasksWithAi->count() }} Tugas)
-                </h2>
-                <p class="text-xs text-grey-olive-400">Otomatis terisi setiap kali Anda mengklik "Bantu Saya dengan AI" pada tugas di daftar tugas.</p>
-            </div>
-        </div>
+        <h2 class="text-sm font-bold text-pearl-beige-50 mb-3">
+            Draf Tugas ({{ $tasksWithAi->count() }})
+        </h2>
 
         @if($tasksWithAi->isNotEmpty())
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @foreach($tasksWithAi as $task)
-                    <div class="rounded-2xl border border-dark-khaki-600/50 bg-charcoal-brown-900 p-5 flex flex-col justify-between gap-4">
+                    <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5 flex flex-col justify-between gap-4">
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="rounded-lg bg-dark-khaki-500/15 border border-dark-khaki-400/35 px-2 py-0.5 text-[11px] font-bold text-dark-khaki-200">
-                                        ✨ Hasil dari {{ $task->aiAgent?->name ?? 'AI Agent' }}
-                                    </span>
-                                    <span class="font-mono text-xs font-bold text-spicy-paprika-400">{{ $task->code }}</span>
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span class="font-mono font-bold text-spicy-paprika-400">{{ $task->code }}</span>
+                                    <span class="text-grey-olive-400">• {{ $task->aiAgent?->name ?? 'AI Agent' }}</span>
                                 </div>
                                 <x-status-badge :status="$task->status" />
                             </div>
@@ -58,27 +50,27 @@
                             <a href="{{ route('tasks.show', $task) }}" class="text-sm font-bold text-pearl-beige-50 hover:text-spicy-paprika-300 block">
                                 {{ $task->title }}
                             </a>
-                            <p class="mt-0.5 text-[11px] text-grey-olive-400">{{ $task->division?->short_name }} • Diperbarui {{ $task->updated_at->diffForHumans() }}</p>
+                            <p class="mt-0.5 text-[11px] text-grey-olive-400">{{ $task->division?->short_name }} • {{ $task->updated_at->diffForHumans() }}</p>
 
                             <div id="task-ai-output-{{ $task->id }}" class="mt-3 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 p-3.5 text-xs text-charcoal-brown-200 whitespace-pre-line line-clamp-5 leading-relaxed">{{ $task->ai_draft_output }}</div>
                         </div>
 
                         <div class="pt-3 border-t border-charcoal-brown-800/75 flex flex-wrap items-center gap-2 text-xs">
-                            <button type="button" onclick="openAiPreview(@js($task->code . ' — ' . $task->title), @js('Dibuat oleh ' . ($task->aiAgent?->name ?? 'AI Agent')), document.getElementById('task-ai-output-{{ $task->id }}').innerText, @js(route('tasks.show', $task)))" class="rounded-xl bg-spicy-paprika-600 px-3 py-1.5 font-semibold text-white hover:bg-spicy-paprika-500 cursor-pointer transition">
-                                Baca Lengkap
+                            <button type="button" onclick="openAiPreview(@js($task->code . ' — ' . $task->title), @js($task->aiAgent?->name ?? 'AI Agent'), document.getElementById('task-ai-output-{{ $task->id }}').innerText, @js(route('tasks.show', $task)))" class="rounded-xl bg-spicy-paprika-600 px-3 py-1.5 font-semibold text-white hover:bg-spicy-paprika-500 cursor-pointer transition">
+                                Baca
                             </button>
                             <button type="button" onclick="copyTextToClipboard(document.getElementById('task-ai-output-{{ $task->id }}').innerText, 'Hasil AI berhasil disalin!')" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-800/75 px-3 py-1.5 font-medium text-charcoal-brown-200 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50 cursor-pointer transition">
                                 Salin
                             </button>
                             <a href="{{ route('tasks.show', $task) }}" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-800/75 px-3 py-1.5 font-medium text-charcoal-brown-200 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50 transition">
-                                Edit Tugas
+                                Edit
                             </a>
                             @if($task->status !== 'selesai')
                                 <form method="POST" action="{{ route('tasks.status', $task) }}" class="ml-auto">
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="status" value="selesai">
                                     <button type="submit" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white cursor-pointer transition">
-                                        ✓ Tandai Selesai
+                                        Selesai
                                     </button>
                                 </form>
                             @endif
@@ -87,40 +79,41 @@
                 @endforeach
             </div>
         @else
-            <x-empty-state icon="sparkles" title="Belum ada hasil tugas dari AI" description="Buka tab Daftar Tugas (93), lalu klik tombol 'Bantu Saya dengan AI' pada tugas mana saja — hasilnya otomatis tersimpan di sini.">
-                <a href="{{ route('tasks.index') }}" class="inline-block rounded-xl bg-spicy-paprika-600 px-4 py-2 text-xs font-semibold text-white hover:bg-spicy-paprika-500 transition">Pilih Tugas untuk Dibantu AI</a>
+            <x-empty-state icon="sparkles" title="Belum ada draf tugas AI" description="Buka Daftar Tugas lalu klik Bantu AI pada tugas mana saja.">
+                <a href="{{ route('tasks.index') }}" class="inline-block rounded-xl bg-spicy-paprika-600 px-4 py-2 text-xs font-semibold text-white hover:bg-spicy-paprika-500 transition">Buka Daftar Tugas</a>
             </x-empty-state>
         @endif
     </div>
 
-    <!-- Section 2: Riwayat Semua Output Generator & Chat AI -->
+    <!-- Section 2: Riwayat Output Lainnya -->
     <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 overflow-hidden">
-        <div class="border-b border-charcoal-brown-800 bg-grey-olive-900 px-5 py-4">
-            <h2 class="text-sm font-bold text-pearl-beige-50">Riwayat Pekerjaan AI Lainnya (Caption, Promo, Visual Brief, Analisis & Chat)</h2>
-            <p class="text-xs text-grey-olive-400">Setiap jawaban AI dari Content Studio, Ruang Divisi, KPI Analytics, maupun Chat tersimpan otomatis di sini.</p>
+        <div class="border-b border-charcoal-brown-800 bg-grey-olive-900 px-5 py-3.5">
+            <h2 class="text-sm font-bold text-pearl-beige-50">Riwayat Output Lainnya</h2>
         </div>
 
         <div class="divide-y divide-charcoal-brown-800/75">
             @forelse($aiRuns as $run)
                 <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 hover:bg-charcoal-brown-800/40">
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2 mb-1">
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-charcoal-brown-800 px-2.5 py-0.5 text-[11px] font-semibold text-pearl-beige-50">
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-grey-olive-400 mb-1">
+                            <span class="inline-flex items-center gap-1.5 font-semibold text-pearl-beige-100">
                                 <span class="h-2 w-2 rounded-full" style="background-color: {{ $run->aiAgent?->avatar_color ?? '#E0561F' }}"></span>
                                 {{ $run->aiAgent?->name ?? 'AI Agent' }}
                             </span>
-                            <span class="rounded bg-spicy-paprika-500/15 px-2 py-0.5 text-[10px] font-semibold text-spicy-paprika-300">{{ strtoupper(str_replace('_', ' ', $run->action_type)) }}</span>
+                            <span>•</span>
+                            <span>{{ ucwords(strtolower(str_replace('_', ' ', $run->action_type))) }}</span>
                             @if($run->task)
-                                <a href="{{ route('tasks.show', $run->task) }}" class="font-mono text-[11px] font-bold text-pearl-beige-300 hover:underline">{{ $run->task->code }}</a>
+                                <span>•</span>
+                                <a href="{{ route('tasks.show', $run->task) }}" class="font-mono font-semibold text-spicy-paprika-300 hover:underline">{{ $run->task->code }}</a>
                             @endif
-                            <span class="text-[11px] text-grey-olive-500">{{ $run->created_at->diffForHumans() }}</span>
+                            <span>• {{ $run->created_at->diffForHumans() }}</span>
                         </div>
                         <p class="text-xs font-semibold text-pearl-beige-50">{{ $run->prompt_summary }}</p>
-                        <p id="run-text-{{ $run->id }}" class="mt-1.5 text-xs text-grey-olive-400 line-clamp-2 whitespace-pre-line">{{ $run->response_text }}</p>
+                        <p id="run-text-{{ $run->id }}" class="mt-1 text-xs text-grey-olive-400 line-clamp-2 whitespace-pre-line">{{ $run->response_text }}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0 text-xs">
-                        <button type="button" onclick="openAiPreview(@js($run->prompt_summary), @js('Hasil dari ' . ($run->aiAgent?->name ?? 'AI Agent') . ' • ' . $run->created_at->format('d M Y H:i')), document.getElementById('run-text-{{ $run->id }}').innerText, @js($run->task ? route('tasks.show', $run->task) : ($run->conversation ? route('chat.show', $run->conversation) : route('agents.index'))))" class="rounded-xl border border-spicy-paprika-500/40 bg-spicy-paprika-500/15 px-3 py-1.5 font-semibold text-spicy-paprika-300 hover:bg-spicy-paprika-600 hover:text-white cursor-pointer transition">
-                            Lihat Hasil
+                        <button type="button" onclick="openAiPreview(@js($run->prompt_summary), @js(($run->aiAgent?->name ?? 'AI Agent') . ' • ' . $run->created_at->format('d M Y H:i')), document.getElementById('run-text-{{ $run->id }}').innerText, @js($run->task ? route('tasks.show', $run->task) : ($run->conversation ? route('chat.show', $run->conversation) : route('agents.index'))))" class="rounded-xl border border-spicy-paprika-500/40 bg-spicy-paprika-500/15 px-3 py-1.5 font-semibold text-spicy-paprika-300 hover:bg-spicy-paprika-600 hover:text-white cursor-pointer transition">
+                            Lihat
                         </button>
                         <button type="button" onclick="copyTextToClipboard(document.getElementById('run-text-{{ $run->id }}').innerText, 'Hasil AI disalin!')" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-800/75 px-3 py-1.5 text-charcoal-brown-200 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50 cursor-pointer transition">
                             Salin
@@ -128,7 +121,7 @@
                     </div>
                 </div>
             @empty
-                <div class="p-6 text-center text-xs text-grey-olive-400">Belum ada riwayat pekerjaan AI lainnya.</div>
+                <div class="p-6 text-center text-xs text-grey-olive-400">Belum ada riwayat output AI lainnya.</div>
             @endforelse
         </div>
 
