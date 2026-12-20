@@ -96,10 +96,10 @@ class Task extends Model
     public function statusBadgeClasses(): string
     {
         return match ($this->status) {
-            'selesai' => 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-            'proses' => 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-            'terkendala' => 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-            default => 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+            'selesai' => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            'proses' => 'bg-spicy-paprika-500/15 text-spicy-paprika-300 border-spicy-paprika-500/35',
+            'terkendala' => 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+            default => 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30',
         };
     }
 }
