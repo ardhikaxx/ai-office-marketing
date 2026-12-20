@@ -163,6 +163,117 @@ export function initOffice3D(config) {
     // 6. Main Office Floor Slab & Outer Architectural Shell
     const OFFICE_W = 40;
     const OFFICE_D = 28;
+    const PLAYER_RADIUS = 0.45;
+    const WORLD_MIN_X = -OFFICE_W / 2 + 0.15 + PLAYER_RADIUS;
+    const WORLD_MAX_X = OFFICE_W / 2 - 0.15 - PLAYER_RADIUS;
+    const WORLD_MIN_Z = -OFFICE_D / 2 + 0.15 + PLAYER_RADIUS;
+    const WORLD_MAX_Z = OFFICE_D / 2 - 0.15 - PLAYER_RADIUS;
+
+    // Solid 2D (XZ) Collision Registry — prevents walking/clipping through ANY wall, furniture, plant, or AI agent
+    const solidColliders = [];
+
+    function addBoxCollider(cx, cz, width, depth, tag = 'object') {
+        solidColliders.push({
+            type: 'box',
+            minX: cx - width / 2,
+            maxX: cx + width / 2,
+            minZ: cz - depth / 2,
+            maxZ: cz + depth / 2,
+            tag,
+        });
+    }
+
+    function addCircleCollider(cx, cz, radius, tag = 'object') {
+        solidColliders.push({
+            type: 'circle',
+            x: cx,
+            z: cz,
+            r: radius,
+            tag,
+        });
+    }
+
+    function resolveCollision(x, z, radius = PLAYER_RADIUS) {
+        let px = x;
+        let pz = z;
+
+        for (let iter = 0; iter < 4; iter++) {
+            for (let i = 0; i < solidColliders.length; i++) {
+                const c = solidColliders[i];
+                if (c.type === 'box') {
+                    const closestX = Math.max(c.minX, Math.min(px, c.maxX));
+                    const closestZ = Math.max(c.minZ, Math.min(pz, c.maxZ));
+                    const vx = px - closestX;
+                    const vz = pz - closestZ;
+                    const distSq = vx * vx + vz * vz;
+
+                    if (distSq < radius * radius) {
+                        if (distSq > 1e-8) {
+                            const dist = Math.sqrt(distSq);
+                            const push = radius - dist;
+                            px += (vx / dist) * push;
+                            pz += (vz / dist) * push;
+                        } else {
+                            // Center landed inside box: eject cleanly along nearest face
+                            const dLeft = Math.abs(px - c.minX);
+                            const dRight = Math.abs(c.maxX - px);
+                            const dTop = Math.abs(pz - c.minZ);
+                            const dBottom = Math.abs(c.maxZ - pz);
+                            const minD = Math.min(dLeft, dRight, dTop, dBottom);
+                            if (minD === dLeft) px = c.minX - radius;
+                            else if (minD === dRight) px = c.maxX + radius;
+                            else if (minD === dTop) pz = c.minZ - radius;
+                            else pz = c.maxZ + radius;
+                        }
+                    }
+                } else if (c.type === 'circle') {
+                    const vx = px - c.x;
+                    const vz = pz - c.z;
+                    const minDist = radius + c.r;
+                    const distSq = vx * vx + vz * vz;
+                    if (distSq < minDist * minDist) {
+                        if (distSq > 1e-8) {
+                            const dist = Math.sqrt(distSq);
+                            const push = minDist - dist;
+                            px += (vx / dist) * push;
+                            pz += (vz / dist) * push;
+                        } else {
+                            pz += minDist;
+                        }
+                    }
+                }
+            }
+
+            px = THREE.MathUtils.clamp(px, WORLD_MIN_X, WORLD_MAX_X);
+            pz = THREE.MathUtils.clamp(pz, WORLD_MIN_Z, WORLD_MAX_Z);
+        }
+
+        return { x: px, z: pz };
+    }
+
+    function movePlayerWithCollision(dx, dz) {
+        const totalDist = Math.hypot(dx, dz);
+        if (totalDist <= 1e-6) return false;
+
+        const prevX = player.position.x;
+        const prevZ = player.position.z;
+        // Sub-step movement so thin glass walls can never be tunneled through on frame spikes
+        const steps = Math.max(1, Math.ceil(totalDist / 0.16));
+        const stepX = dx / steps;
+        const stepZ = dz / steps;
+
+        let curX = prevX;
+        let curZ = prevZ;
+        for (let s = 0; s < steps; s++) {
+            const next = resolveCollision(curX + stepX, curZ + stepZ, PLAYER_RADIUS);
+            curX = next.x;
+            curZ = next.z;
+        }
+
+        player.position.x = curX;
+        player.position.z = curZ;
+        return Math.hypot(curX - prevX, curZ - prevZ) > 1e-4;
+    }
 
     const floorBase = new THREE.Mesh(
         new THREE.BoxGeometry(OFFICE_W, 0.6, OFFICE_D),
@@ -225,6 +336,7 @@ export function initOffice3D(config) {
         g.add(pot, foliage1, foliage2);
         g.position.set(x, 0, z);
         scene.add(g);
+        addCircleCollider(x, z, 0.50, 'plant');
     }
 
     // Place plants cleanly around co-working area & corners
@@ -255,6 +367,7 @@ export function initOffice3D(config) {
     meetingTable.position.set(-6.5, 0.76, 0);
     meetingTable.castShadow = true;
     hubGroup.add(meetingTable);
+    addBoxCollider(-6.5, 0, 3.4, 1.6, 'meeting-table');
 
     const tableLeg = new THREE.Mesh(
         new THREE.CylinderGeometry(0.25, 0.35, 0.72, 10),
@@ -272,6 +385,7 @@ export function initOffice3D(config) {
         chair.position.set(cx, 0.28, cz);
         chair.castShadow = true;
         hubGroup.add(chair);
+        addBoxCollider(cx, cz, 0.58, 0.58, 'meeting-chair');
     });
 
     // Central Project Info Board (right-center)
@@ -281,6 +395,7 @@ export function initOffice3D(config) {
     );
     boardStand.position.set(6.5, 1.65, 0);
     boardStand.castShadow = true;
+    addBoxCollider(6.5, 0, 4.44, 0.30, 'info-board');
     const boardFace = new THREE.Mesh(
         new THREE.PlaneGeometry(4.1, 1.95),
         new THREE.MeshBasicMaterial({ map: createInfoBoardTexture(projectInfo) })
@@ -357,6 +472,8 @@ export function initOffice3D(config) {
         const sideWallR = sideWallL.clone();
         sideWallR.position.set(room.x + roomW / 2, 1.2, room.z);
         roomGroup.add(sideWallL, sideWallR);
+        addBoxCollider(room.x - roomW / 2, room.z, 0.16, roomD, `wall-${room.slug}-l`);
+        addBoxCollider(room.x + roomW / 2, room.z, 0.16, roomD, `wall-${room.slug}-r`);
 
         // Top partition beam
         const topBeam = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.18, 0.18), frameMat);
@@ -429,6 +546,7 @@ export function initOffice3D(config) {
             deskTop.userData = { type: 'room', roomSlug: room.slug, agentSlug: ag.slug };
             roomGroup.add(deskTop);
             clickableMeshes.push(deskTop);
+            addBoxCollider(ax, deskZ, deskW, deskD, `desk-${ag.slug}`);
 
             [[-deskW / 2 + 0.12, -deskD / 2 + 0.12], [deskW / 2 - 0.12, -deskD / 2 + 0.12], [-deskW / 2 + 0.12, deskD / 2 - 0.12], [deskW / 2 - 0.12, deskD / 2 - 0.12]].forEach(([lx, lz]) => {
                 const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.09), frameMat);
@@ -476,6 +594,7 @@ export function initOffice3D(config) {
             const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.76 * slot.scale, 0.13), new THREE.MeshStandardMaterial({ color: agColor, roughness: 0.6 }));
             chairBack.position.set(ax, 0.9, chairZ + (isNorth ? -0.28 * slot.scale : 0.28 * slot.scale));
             roomGroup.add(chairSeat, chairBack);
+            addBoxCollider(ax, chairZ, Math.max(0.74 * slot.scale, 0.72), Math.max(0.78 * slot.scale, 0.72), `chair-agent-${ag.slug}`);
 
             // Low-Poly AI Agent Character
             const agentGroup = new THREE.Group();
@@ -541,11 +660,14 @@ export function initOffice3D(config) {
         });
 
         // Corner decor plant inside room
+        const miniPlantX = room.x + 3.25;
+        const miniPlantZ = room.z + (isNorth ? -2.8 : 2.8);
         const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.38, 8), new THREE.MeshStandardMaterial({ color: 0x873312 }));
-        miniPot.position.set(room.x + 3.25, 0.22, room.z + (isNorth ? -2.8 : 2.8));
+        miniPot.position.set(miniPlantX, 0.22, miniPlantZ);
         const miniLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x868646 }));
-        miniLeaf.position.set(room.x + 3.25, 0.62, room.z + (isNorth ? -2.8 : 2.8));
+        miniLeaf.position.set(miniPlantX, 0.62, miniPlantZ);
         roomGroup.add(miniPot, miniLeaf);
+        addCircleCollider(miniPlantX, miniPlantZ, 0.38, `plant-${room.slug}`);
 
         // Door interaction marker pad
         const doorZ = room.z + (isNorth ? roomD / 2 + 0.6 : -roomD / 2 - 0.6);
@@ -743,12 +865,14 @@ export function initOffice3D(config) {
     function focusRoom(slug, openDrawer = true, preferredAgentSlug = null) {
         const ref = roomRefs.get(slug);
         if (!ref) return;
-        player.position.set(ref.doorX, 0, ref.doorZ);
+        const safeDoor = resolveCollision(ref.doorX, ref.doorZ, PLAYER_RADIUS);
+        player.position.set(safeDoor.x, 0, safeDoor.z);
 
         if (cameraMode === 'first_person') {
-            // Stand outside doorway facing straight into the room & AI Agent
-            fpYaw = Math.atan2(ref.room.x - ref.doorX, ref.room.z - ref.doorZ);
+            // Stand outside doorway facing straight into the room & AI Agent without clipping through walls
+            fpYaw = Math.atan2(ref.room.x - safeDoor.x, ref.room.z - safeDoor.z);
             fpPitch = -0.06;
+            camera.position.set(safeDoor.x, 1.68, safeDoor.z);
         } else {
             cameraMode = 'isometric';
             controls.enabled = true;
@@ -863,20 +987,27 @@ export function initOffice3D(config) {
                 forwardZ * fwdInput + rightZ * strafeInput
             );
 
-            const isMoving = moveVec.lengthSq() > 0;
-            if (isMoving) {
+            const wantsMove = moveVec.lengthSq() > 0;
+            let didMove = false;
+            if (wantsMove) {
                 moveVec.normalize();
                 const speed = 7.4;
-                player.position.x = THREE.MathUtils.clamp(player.position.x + moveVec.x * speed * dt, -18.5, 18.5);
-                player.position.z = THREE.MathUtils.clamp(player.position.z + moveVec.z * speed * dt, -12.2, 12.2);
-                fpWalkPhase += dt * 11;
+                didMove = movePlayerWithCollision(moveVec.x * speed * dt, moveVec.z * speed * dt);
+                if (didMove) {
+                    fpWalkPhase += dt * 11;
+                }
             }
             player.rotation.y = fpYaw;
 
-            // Eye-level camera with subtle walking head-bob
-            const bobY = isMoving ? Math.sin(fpWalkPhase) * 0.045 : Math.sin(elapsed * 1.8) * 0.008;
+            // Eye-level camera with subtle walking head-bob and corner-clip protection
+            const bobY = didMove ? Math.sin(fpWalkPhase) * 0.045 : Math.sin(elapsed * 1.8) * 0.008;
             fpDesiredPos.set(player.position.x, 1.68 + bobY, player.position.z);
-            camera.position.lerp(fpDesiredPos, 0.22);
+            camera.position.lerp(fpDesiredPos, camera.position.y < 2.8 ? 0.36 : 0.22);
+            if (camera.position.y < 2.8) {
+                const safeCam = resolveCollision(camera.position.x, camera.position.z, 0.34);
+                camera.position.x = safeCam.x;
+                camera.position.z = safeCam.z;
+            }
 
             const cosPitch = Math.cos(fpPitch);
             fpLookAt.set(
@@ -896,8 +1027,7 @@ export function initOffice3D(config) {
             if (moveVec.lengthSq() > 0) {
                 moveVec.normalize();
                 const speed = 7.8;
-                player.position.x = THREE.MathUtils.clamp(player.position.x + moveVec.x * speed * dt, -18.5, 18.5);
-                player.position.z = THREE.MathUtils.clamp(player.position.z + moveVec.z * speed * dt, -12.2, 12.2);
+                movePlayerWithCollision(moveVec.x * speed * dt, moveVec.z * speed * dt);
                 player.rotation.y = Math.atan2(moveVec.x, moveVec.z);
                 fpYaw = player.rotation.y;
                 playerBody.position.y = 0.85 + Math.abs(Math.sin(elapsed * 12)) * 0.08;
@@ -965,6 +1095,8 @@ export function initOffice3D(config) {
         focusRoom,
         setCameraView,
         getCameraMode: () => cameraMode,
+        getPlayerPosition: () => ({ x: player.position.x, z: player.position.z }),
+        getColliderCount: () => solidColliders.length,
         toggleFirstPerson: () => setCameraView(cameraMode === 'first_person' ? 'isometric' : 'first_person'),
         updateLiveRooms,
         interactCurrent: () => nearestInteractable && triggerInteraction(nearestInteractable),
