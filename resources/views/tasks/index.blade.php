@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Daftar Tugas Proyek (93 Tugas Framework)"
-        subtitle="Seluruh 93 tugas Digital Marketing warung makan terbagi ke 7 divisi. Klik 'Bantu Saya dengan AI' pada tugas mana saja untuk mendapat draf dari AI Agent."
+        title="Daftar Tugas"
+        subtitle="93 tugas pemasaran lintas 7 divisi."
     >
         <button type="button" onclick="document.getElementById('modal-add-task').classList.remove('hidden')" class="inline-flex items-center gap-2 rounded-xl bg-spicy-paprika-600 px-4 py-2 text-xs font-semibold text-white hover:bg-spicy-paprika-500 transition cursor-pointer">
             <i data-lucide="plus" class="h-4 w-4"></i>
@@ -39,27 +39,24 @@
         </div>
     </div>
 
-    <!-- Quick Filter Pill for AI Results -->
+    <!-- Quick Filter -->
     <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
         <a href="{{ route('tasks.index') }}" class="rounded-xl border px-3.5 py-1.5 font-semibold transition {{ ! request()->boolean('has_ai') ? 'border-spicy-paprika-500 bg-spicy-paprika-500/20 text-pearl-beige-50' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
-            Semua Tugas ({{ $summary['total'] }})
+            Semua ({{ $summary['total'] }})
         </a>
-        <a href="{{ route('tasks.index', ['has_ai' => 1]) }}" class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-semibold transition {{ request()->boolean('has_ai') ? 'border-dark-khaki-400 bg-dark-khaki-500/20 text-pearl-beige-100' : 'border-dark-khaki-500/35 bg-dark-khaki-500/10 text-dark-khaki-200 hover:bg-dark-khaki-500/20' }}">
+        <a href="{{ route('tasks.index', ['has_ai' => 1]) }}" class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-semibold transition {{ request()->boolean('has_ai') ? 'border-dark-khaki-400 bg-dark-khaki-500/20 text-pearl-beige-100' : 'border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:text-pearl-beige-50' }}">
             <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-            Sudah Ada Hasil AI ({{ $summary['with_ai_result'] }})
-        </a>
-        <a href="{{ route('ai-results.index') }}" class="ml-auto text-xs font-semibold text-pearl-beige-300 hover:text-pearl-beige-100 hover:underline">
-            Buka Galeri Semua Hasil AI →
+            Ada Hasil AI ({{ $summary['with_ai_result'] }})
         </a>
     </div>
 
     <!-- Filters -->
     <form method="GET" action="{{ route('tasks.index') }}" class="mb-5 rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode T-001 atau nama tugas..." class="lg:col-span-2 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3.5 py-2 text-xs text-pearl-beige-50 placeholder-grey-olive-500 focus:border-spicy-paprika-400 focus:outline-none">
+        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode atau nama tugas..." class="lg:col-span-2 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3.5 py-2 text-xs text-pearl-beige-50 placeholder-grey-olive-500 focus:border-spicy-paprika-400 focus:outline-none">
         <select name="division" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-xs text-pearl-beige-50">
             <option value="">Semua Divisi</option>
             @foreach($divisions as $d)
-                <option value="{{ $d->id }}" @selected(request('division') == $d->id)>{{ $d->code }} — {{ $d->short_name }}</option>
+                <option value="{{ $d->id }}" @selected(request('division') == $d->id)>{{ $d->short_name }}</option>
             @endforeach
         </select>
         <select name="status" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-xs text-pearl-beige-50">
@@ -71,7 +68,7 @@
         <select name="week" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-xs text-pearl-beige-50">
             <option value="">Semua Minggu</option>
             @for($w = 1; $w <= 12; $w++)
-                <option value="{{ $w }}" @selected(request('week') == $w)>Minggu ke-{{ $w }}</option>
+                <option value="{{ $w }}" @selected(request('week') == $w)>Minggu {{ $w }}</option>
             @endfor
         </select>
         <div class="flex gap-2">
@@ -87,9 +84,9 @@
                 <thead class="border-b border-charcoal-brown-800 bg-charcoal-brown-950 text-[11px] font-semibold text-grey-olive-400">
                     <tr>
                         <th class="px-4 py-3">Kode</th>
-                        <th class="px-4 py-3">Tugas & Output yang Diharapkan</th>
+                        <th class="px-4 py-3">Tugas</th>
                         <th class="px-4 py-3">Divisi</th>
-                        <th class="px-4 py-3">Minggu / Frek</th>
+                        <th class="px-4 py-3">Jadwal</th>
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
@@ -104,12 +101,10 @@
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <a href="{{ route('tasks.show', $task) }}" class="font-semibold text-pearl-beige-50 hover:text-spicy-paprika-300">{{ $task->title }}</a>
                                     @if(! empty($task->ai_draft_output))
-                                        <span class="inline-flex items-center gap-1 rounded-full border border-dark-khaki-400/40 bg-dark-khaki-500/15 px-2 py-0.5 text-[10px] font-bold text-pearl-beige-200">
-                                            ✨ Hasil AI Tersedia
-                                        </span>
+                                        <span class="text-[11px] font-medium text-pearl-beige-300">• Hasil AI Tersedia</span>
                                     @endif
                                 </div>
-                                <p class="mt-0.5 text-[11px] text-grey-olive-400 line-clamp-1">Output: {{ $task->expected_output }}</p>
+                                <p class="mt-0.5 text-[11px] text-grey-olive-400 line-clamp-1">{{ $task->expected_output }}</p>
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-charcoal-brown-200">
@@ -137,12 +132,10 @@
                                 <div class="inline-flex items-center gap-1.5">
                                     @if(! empty($task->ai_draft_output))
                                         <a href="{{ route('tasks.show', $task) }}#hasil-ai" class="inline-flex items-center gap-1 rounded-lg border border-dark-khaki-500/40 bg-dark-khaki-700 px-2.5 py-1.5 text-[11px] font-semibold text-pearl-beige-50 hover:bg-dark-khaki-600 transition">
-                                            <i data-lucide="eye" class="h-3 w-3"></i>
-                                            Lihat Hasil AI
+                                            Hasil AI
                                         </a>
                                     @elseif($task->aiAgent)
                                         <a href="{{ route('agents.chat', ['agentSlug' => $task->aiAgent->slug, 'task_id' => $task->id]) }}" class="inline-flex items-center gap-1 rounded-lg border border-dark-khaki-500/40 bg-dark-khaki-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-pearl-beige-200 hover:bg-dark-khaki-700 hover:text-white transition">
-                                            <i data-lucide="sparkles" class="h-3 w-3"></i>
                                             Bantu AI
                                         </a>
                                     @endif
