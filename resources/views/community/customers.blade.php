@@ -4,21 +4,21 @@
 
 @section('content')
     <x-page-header
-        title="Pelanggan, Ulasan & UGC"
-        subtitle="Kelola pelanggan loyal, ulasan, konten UGC, serta sapa pelanggan yang belum memesan >30 hari."
+        title="Pelanggan & UGC"
+        subtitle="Data pelanggan, ulasan, stempel, dan pelanggan inaktif."
         :simulation="$project->is_demo"
     >
         <a href="{{ route('divisions.show', 'community-customer-service') }}" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition">
-            Reply Assistant & Draft WA
+            Draft Balasan WA
         </a>
     </x-page-header>
 
     @include('partials.tabs-data')
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <x-stat-card label="Pelanggan Loyal & VIP" :value="$loyalCount" subtext="Pelanggan repeat order aktif" icon="heart" accent="emerald" />
-        <x-stat-card label="Inaktif > 30 Hari" :value="$inactiveOver30->count()" subtext="Perlu sapaan reaktivasi WA" icon="user-x" accent="rose" />
-        <x-stat-card label="Konten UGC Tercatat" :value="$ugcCount" subtext="Story / testimoni pelanggan" icon="camera" accent="violet" />
+        <x-stat-card label="Loyal & VIP" :value="$loyalCount" subtext="Repeat order aktif" icon="heart" accent="emerald" />
+        <x-stat-card label="Inaktif > 30 Hari" :value="$inactiveOver30->count()" subtext="Perlu sapaan WA" icon="user-x" accent="rose" />
+        <x-stat-card label="Konten UGC" :value="$ugcCount" subtext="Story & testimoni" icon="camera" accent="violet" />
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
@@ -59,9 +59,9 @@
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <h3 class="text-sm font-bold text-pearl-beige-50">{{ $c->name }}</h3>
-                                <span class="rounded-full bg-charcoal-brown-800 px-2.5 py-0.5 text-[10px] font-semibold text-spicy-paprika-300">{{ strtoupper($c->segment) }}</span>
+                                <span class="text-[11px] font-medium text-spicy-paprika-300">• {{ ucfirst($c->segment) }}</span>
                                 @if($c->isInactiveOver30Days())
-                                    <span class="rounded-full bg-rose-500/15 border border-rose-500/35 px-2.5 py-0.5 text-[10px] font-semibold text-rose-300">Inaktif &gt; 30 Hari</span>
+                                    <span class="rounded-full bg-rose-500/15 border border-rose-500/35 px-2 py-0.5 text-[10px] font-semibold text-rose-300">Inaktif &gt; 30 Hari</span>
                                 @endif
                             </div>
                             <p class="mt-0.5 text-grey-olive-400">WA: {{ $c->whatsapp ?: '-' }} • IG: {{ $c->instagram_handle ?: '-' }} • Order Terakhir: {{ $c->last_order_date?->format('d M Y') ?? '-' }}</p>
