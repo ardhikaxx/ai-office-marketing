@@ -4,15 +4,15 @@
 
 @section('content')
     <x-page-header
-        title="Budget Management — Anggaran Digital Marketing"
-        subtitle="Rencana anggaran bulanan & 3 bulan, realisasi pengeluaran, sisa dana, dan rekomendasi alokasi AI (setiap perubahan wajib disetujui pemilik)."
+        title="Anggaran"
+        subtitle="Rencana anggaran, realisasi pengeluaran, dan rekomendasi AI."
         :simulation="$budgets->contains('is_simulation', true)"
     >
         <form method="POST" action="{{ route('budgets.ai-recommend') }}">
             @csrf
             <button type="submit" class="inline-flex items-center gap-2 rounded-xl border border-dark-khaki-500/40 bg-dark-khaki-700 px-4 py-2 text-xs font-semibold text-pearl-beige-50 hover:bg-dark-khaki-600 cursor-pointer transition">
                 <i data-lucide="sparkles" class="h-4 w-4 text-pearl-beige-300"></i>
-                Rekomendasi Alokasi AI
+                Rekomendasi AI
             </button>
         </form>
     </x-page-header>
@@ -20,10 +20,10 @@
     @include('partials.tabs-finance')
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <x-stat-card label="Rencana Anggaran / Bulan" :value="'Rp' . number_format($totalMonthly, 0, ',', '.')" subtext="Acuan awal: Rp2.035.000/bln (dapat diubah)" icon="wallet" accent="blue" />
-        <x-stat-card label="Total Anggaran 3 Bulan" :value="'Rp' . number_format($totalThreeMonth, 0, ',', '.')" subtext="Acuan awal: Rp6.105.000 / 3 bln" icon="calendar-range" accent="violet" />
-        <x-stat-card label="Realisasi Tercatat" :value="'Rp' . number_format($totalRealized, 0, ',', '.')" :subtext="'Terpakai: ' . $usedPercent . '%'" icon="receipt" accent="amber" />
-        <x-stat-card label="Sisa Anggaran 3 Bulan" :value="'Rp' . number_format($remainingThreeMonth, 0, ',', '.')" subtext="Dihitung otomatis dari pengeluaran" icon="piggy-bank" :accent="$remainingThreeMonth >= 0 ? 'emerald' : 'rose'" />
+        <x-stat-card label="Anggaran / Bulan" :value="'Rp' . number_format($totalMonthly, 0, ',', '.')" subtext="Rencana bulanan" icon="wallet" accent="blue" />
+        <x-stat-card label="Anggaran 3 Bulan" :value="'Rp' . number_format($totalThreeMonth, 0, ',', '.')" subtext="Total 12 minggu" icon="calendar-range" accent="violet" />
+        <x-stat-card label="Realisasi" :value="'Rp' . number_format($totalRealized, 0, ',', '.')" :subtext="'Terpakai ' . $usedPercent . '%'" icon="receipt" accent="amber" />
+        <x-stat-card label="Sisa Anggaran" :value="'Rp' . number_format($remainingThreeMonth, 0, ',', '.')" subtext="Dari total 3 bulan" icon="piggy-bank" :accent="$remainingThreeMonth >= 0 ? 'emerald' : 'rose'" />
     </div>
 
     @if(session('ai_budget_recommendation'))
@@ -65,12 +65,7 @@
                             @endphp
                             <tr class="hover:bg-charcoal-brown-800/40">
                                 <td class="px-4 py-3">
-                                    <p class="font-semibold text-pearl-beige-50">
-                                        {{ $b->category }}
-                                        @if($b->is_simulation)
-                                            <span class="ml-1 rounded bg-pearl-beige-500/15 px-1.5 py-0.5 text-[10px] font-medium text-pearl-beige-200">Simulasi</span>
-                                        @endif
-                                    </p>
+                                    <p class="font-semibold text-pearl-beige-50">{{ $b->category }}</p>
                                     <p class="text-[11px] text-grey-olive-400">{{ $b->division?->short_name ?? 'Umum' }}</p>
                                 </td>
                                 <td class="px-4 py-3 font-mono text-charcoal-brown-200">Rp{{ number_format((float) $b->monthly_amount, 0, ',', '.') }}</td>
@@ -89,7 +84,7 @@
 
         <!-- Spending per Division -->
         <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5 h-fit">
-            <h3 class="text-sm font-bold text-pearl-beige-50 mb-4">Laporan Anggaran per Divisi</h3>
+            <h3 class="text-sm font-bold text-pearl-beige-50 mb-4">Anggaran per Divisi</h3>
             <div class="space-y-4">
                 @foreach($expensesByDivision as $div)
                     @php
@@ -125,7 +120,7 @@
                     <label class="block text-grey-olive-300 mb-1">Divisi Penanggung Jawab</label>
                     <select name="division_id" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50">
                         <option value="">Umum</option>
-                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->code }} — {{ $d->short_name }}</option>@endforeach
+                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->short_name }}</option>@endforeach
                     </select>
                 </div>
                 <div><label class="block text-grey-olive-300 mb-1">Anggaran Bulanan (Rp)</label><input type="number" min="0" name="monthly_amount" required class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50"></div>
@@ -150,7 +145,7 @@
                     <label class="block text-grey-olive-300 mb-1">Divisi</label>
                     <select name="division_id" id="eb_division_id" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50">
                         <option value="">Umum</option>
-                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->code }} — {{ $d->short_name }}</option>@endforeach
+                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->short_name }}</option>@endforeach
                     </select>
                 </div>
                 <div><label class="block text-grey-olive-300 mb-1">Anggaran Bulanan (Rp)</label><input type="number" min="0" name="monthly_amount" id="eb_monthly" required class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50"></div>
