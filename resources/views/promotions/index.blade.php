@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Promosi & Program Loyalitas"
-        subtitle="Rancang promo jam sepi, Paket Mahasiswa, Flash Sale 20 porsi, dan program Beli 10 Gratis 1."
+        title="Promosi & Loyalitas"
+        subtitle="Kelola promo, paket bundling, dan stempel pelanggan."
         :simulation="$project->is_demo"
     />
 
@@ -14,11 +14,10 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <!-- AI Promotion Generator -->
         <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-            <h2 class="text-sm font-bold text-pearl-beige-50 mb-1 flex items-center gap-2">
+            <h2 class="text-sm font-bold text-pearl-beige-50 mb-4 flex items-center gap-2">
                 <i data-lucide="sparkles" class="h-4 w-4 text-pearl-beige-300"></i>
-                Promotion Generator (Partnership Officer)
+                Generator Promo AI
             </h2>
-            <p class="text-[11px] text-grey-olive-400 mb-3">Masukkan menu, harga, dan margin keuntungan agar AI merancang promo yang aman profit.</p>
             <form method="POST" action="{{ route('promotions.generate') }}" class="grid grid-cols-2 gap-3 text-xs">
                 @csrf
                 <div class="col-span-2"><label class="block text-grey-olive-300 mb-1">Menu Target</label><input type="text" name="menu_name" list="promo-menus" required placeholder="Contoh: Nasi Ayam Geprek Sambal Bawang" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50 placeholder-grey-olive-500"><datalist id="promo-menus">@foreach($menus as $m)<option value="{{ $m->name }}">@endforeach</datalist></div>
@@ -35,7 +34,7 @@
 
         <!-- Form Tambah Promosi Baru -->
         <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-            <h2 class="text-sm font-bold text-pearl-beige-50 mb-3">Simpan Program Promosi Baru</h2>
+            <h2 class="text-sm font-bold text-pearl-beige-50 mb-4">Tambah Promosi</h2>
             <form method="POST" action="{{ route('promotions.store') }}" class="grid grid-cols-2 gap-3 text-xs">
                 @csrf
                 <div class="col-span-2"><label class="block text-grey-olive-300 mb-1">Nama Promosi</label><input type="text" name="title" required placeholder="Contoh: Happy Hour Diskon 15% (14.00–16.00)" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50 placeholder-grey-olive-500"></div>
@@ -67,10 +66,10 @@
             @forelse($promotions as $promo)
                 <div class="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-charcoal-brown-800/40 text-xs">
                     <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="rounded bg-pearl-beige-500/15 px-2 py-0.5 text-[10px] font-semibold text-pearl-beige-200">{{ $promo->promo_type }}</span>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
                             <x-status-badge :status="$promo->status" />
-                            <span class="text-grey-olive-400">{{ $promo->channel }}</span>
+                            <span class="font-medium text-pearl-beige-200">{{ $promo->promo_type }}</span>
+                            <span class="text-grey-olive-400">• {{ $promo->channel }}</span>
                         </div>
                         <h4 class="mt-1 text-sm font-bold text-pearl-beige-50">{{ $promo->title }}</h4>
                         <p class="text-grey-olive-400 mt-0.5">{{ $promo->mechanism }}</p>
@@ -100,14 +99,11 @@
         </div>
     </div>
 
-    <!-- Loyalty Program: Beli 10 Kali Gratis 1 -->
+    <!-- Loyalty Program -->
     <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
         <div class="flex items-center justify-between mb-4">
-            <div>
-                <h3 class="text-sm font-bold text-pearl-beige-50">Program Loyalitas: Beli 10 Kali Gratis 1 Porsi</h3>
-                <p class="text-xs text-grey-olive-400">Catat stempel kunjungan pelanggan setia secara praktis dan klaim hadiah saat mencapai 10 stempel.</p>
-            </div>
-            <a href="{{ route('customers.index') }}" class="text-xs text-spicy-paprika-400 hover:text-spicy-paprika-300 hover:underline">Kelola Database Pelanggan →</a>
+            <h3 class="text-sm font-bold text-pearl-beige-50">Program Loyalitas (Beli 10 Gratis 1)</h3>
+            <a href="{{ route('customers.index') }}" class="text-xs text-spicy-paprika-400 hover:text-spicy-paprika-300 hover:underline">Lihat Pelanggan →</a>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             @foreach($loyaltyCustomers as $cust)
