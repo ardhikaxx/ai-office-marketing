@@ -2,25 +2,25 @@
 
 @php
     $map = [
-        'available' => ['Available', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', 'bg-emerald-400'],
-        'working' => ['Working', 'bg-amber-500/15 text-amber-300 border-amber-500/30', 'bg-amber-400 animate-pulse'],
-        'waiting_approval' => ['Waiting for Approval', 'bg-violet-500/15 text-violet-300 border-violet-500/30', 'bg-violet-400'],
-        'offline' => ['Offline', 'bg-slate-500/15 text-slate-400 border-slate-500/30', 'bg-slate-400'],
-        'selesai' => ['Selesai', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', 'bg-emerald-400'],
-        'proses' => ['Proses', 'bg-blue-500/15 text-blue-300 border-blue-500/30', 'bg-blue-400'],
-        'terkendala' => ['Terkendala', 'bg-rose-500/15 text-rose-300 border-rose-500/30', 'bg-rose-400'],
-        'belum_mulai' => ['Belum Mulai', 'bg-slate-500/15 text-slate-300 border-slate-500/30', 'bg-slate-400'],
-        'pending' => ['Menunggu Persetujuan', 'bg-amber-500/15 text-amber-300 border-amber-500/30', 'bg-amber-400'],
-        'approved' => ['Disetujui', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', 'bg-emerald-400'],
-        'rejected' => ['Ditolak', 'bg-rose-500/15 text-rose-300 border-rose-500/30', 'bg-rose-400'],
-        'revision_requested' => ['Perlu Revisi', 'bg-violet-500/15 text-violet-300 border-violet-500/30', 'bg-violet-400'],
-        'draft' => ['Draft', 'bg-slate-500/15 text-slate-300 border-slate-500/30', 'bg-slate-400'],
-        'review' => ['Review', 'bg-amber-500/15 text-amber-300 border-amber-500/30', 'bg-amber-400'],
-        'published' => ['Published', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', 'bg-emerald-400'],
-        'active' => ['Aktif', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', 'bg-emerald-400'],
-        'ended' => ['Berakhir', 'bg-slate-500/15 text-slate-400 border-slate-500/30', 'bg-slate-400'],
+        'available' => ['Available', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        'working' => ['Working', 'bg-pearl-beige-500/15 text-pearl-beige-200 border-pearl-beige-400/35', 'bg-pearl-beige-300 animate-pulse'],
+        'waiting_approval' => ['Waiting for Approval', 'bg-dark-khaki-500/20 text-dark-khaki-200 border-dark-khaki-400/40', 'bg-dark-khaki-300'],
+        'offline' => ['Offline', 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30', 'bg-grey-olive-400'],
+        'selesai' => ['Selesai', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        'proses' => ['Proses', 'bg-spicy-paprika-500/15 text-spicy-paprika-300 border-spicy-paprika-500/35', 'bg-spicy-paprika-400'],
+        'terkendala' => ['Terkendala', 'bg-rose-500/15 text-rose-300 border-rose-500/35', 'bg-rose-400'],
+        'belum_mulai' => ['Belum Mulai', 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30', 'bg-grey-olive-400'],
+        'pending' => ['Menunggu Persetujuan', 'bg-pearl-beige-500/15 text-pearl-beige-200 border-pearl-beige-400/35', 'bg-pearl-beige-300'],
+        'approved' => ['Disetujui', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        'rejected' => ['Ditolak', 'bg-rose-500/15 text-rose-300 border-rose-500/35', 'bg-rose-400'],
+        'revision_requested' => ['Perlu Revisi', 'bg-dark-khaki-500/20 text-dark-khaki-200 border-dark-khaki-400/40', 'bg-dark-khaki-300'],
+        'draft' => ['Draft', 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30', 'bg-grey-olive-400'],
+        'review' => ['Review', 'bg-pearl-beige-500/15 text-pearl-beige-200 border-pearl-beige-400/35', 'bg-pearl-beige-300'],
+        'published' => ['Published', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        'active' => ['Aktif', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        'ended' => ['Berakhir', 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30', 'bg-grey-olive-400'],
     ];
-    [$defaultLabel, $classes, $dot] = $map[$status] ?? [ucfirst(str_replace('_', ' ', (string) $status)), 'bg-slate-500/15 text-slate-300 border-slate-500/30', 'bg-slate-400'];
+    [$defaultLabel, $classes, $dot] = $map[$status] ?? [ucfirst(str_replace('_', ' ', (string) $status)), 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30', 'bg-grey-olive-400'];
 @endphp
 
 <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium {$classes}"]) }}>
