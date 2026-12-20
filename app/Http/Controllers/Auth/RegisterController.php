@@ -43,7 +43,7 @@ class RegisterController extends Controller
             'password' => Hash::make($validated['password']),
             'role' => 'admin',
             'job_title' => 'Pemilik Usaha',
-            'avatar_color' => '#2563EB',
+            'avatar_color' => '#B44418',
             'theme_preference' => 'dark',
             'is_active' => true,
         ]);
