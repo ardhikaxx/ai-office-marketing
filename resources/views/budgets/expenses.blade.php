@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Pencatatan Pengeluaran"
-        subtitle="Catat biaya iklan, produksi konten, dan operasional pemasaran beserta bukti nota."
+        title="Pengeluaran"
+        subtitle="Catat biaya iklan, konten, dan operasional pemasaran."
         :simulation="$project->is_demo"
     />
 
@@ -35,7 +35,7 @@
                     <select name="division_id" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50">
                         <option value="">Otomatis dari pos anggaran</option>
                         @foreach($divisions as $d)
-                            <option value="{{ $d->id }}">{{ $d->code }} — {{ $d->short_name }}</option>
+                            <option value="{{ $d->id }}">{{ $d->short_name }}</option>
                         @endforeach
                     </select>
                 </div>
