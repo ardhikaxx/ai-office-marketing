@@ -43,7 +43,7 @@ class DatabaseSeeder extends Seeder
                 'role' => 'admin',
                 'phone' => '0812-3456-7890',
                 'job_title' => 'Pemilik Usaha & Administrator',
-                'avatar_color' => '#2563EB',
+                'avatar_color' => '#B44418',
                 'theme_preference' => 'dark',
                 'is_active' => true,
                 'email_verified_at' => now(),
