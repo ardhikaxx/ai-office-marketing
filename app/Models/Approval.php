@@ -85,11 +85,11 @@ class Approval extends Model
     public function statusBadgeClasses(): string
     {
         return match ($this->status) {
-            'pending' => 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-            'approved' => 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-            'rejected' => 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-            'revision_requested' => 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-            default => 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+            'pending' => 'bg-pearl-beige-500/15 text-pearl-beige-200 border-pearl-beige-400/35',
+            'approved' => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            'rejected' => 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+            'revision_requested' => 'bg-dark-khaki-500/20 text-dark-khaki-200 border-dark-khaki-400/40',
+            default => 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30',
         };
     }
 }
