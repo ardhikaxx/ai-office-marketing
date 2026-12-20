@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Galeri Foto & Media Assets"
-        subtitle="Simpan foto menu, video pendek, poster promosi, dan banner agar rapi dan mudah dipakai ulang."
+        title="Galeri Media"
+        subtitle="Kelola foto menu, video, dan poster promosi."
     />
 
     @include('partials.tabs-content')
@@ -23,12 +23,12 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-grey-olive-300 mb-1">Divisi Pengguna</label>
+                    <label class="block text-grey-olive-300 mb-1">Divisi</label>
                     <select name="division_id" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50">
-                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->code }} — {{ $d->short_name }}</option>@endforeach
+                        @foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->short_name }}</option>@endforeach
                     </select>
                 </div>
-                <div><label class="block text-grey-olive-300 mb-1">File (JPG, PNG, WEBP, MP4, PDF — maks 10MB)</label><input type="file" name="asset_file" required class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-grey-olive-300"></div>
+                <div><label class="block text-grey-olive-300 mb-1">File (maks. 10 MB)</label><input type="file" name="asset_file" required class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-grey-olive-300"></div>
                 <div><label class="block text-grey-olive-300 mb-1">Catatan</label><textarea name="notes" rows="2" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50"></textarea></div>
                 <button type="submit" class="w-full rounded-xl bg-spicy-paprika-600 py-2.5 font-semibold text-white hover:bg-spicy-paprika-500 cursor-pointer transition">Unggah ke Galeri</button>
             </form>
