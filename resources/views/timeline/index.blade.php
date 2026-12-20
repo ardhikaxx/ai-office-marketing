@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Project Timeline — Roadmap 12 Minggu (3 Bulan)"
-        subtitle="Klik salah satu dari 12 minggu di bawah ini untuk memeriksa fokus divisi, daftar tugas, status pekerjaan, tenggat waktu, dan hasil yang diharapkan."
+        title="Timeline 12 Minggu"
+        subtitle="Pilih minggu untuk melihat fokus divisi dan daftar tugas."
     />
 
     @include('partials.tabs-tasks')
@@ -34,18 +34,15 @@
             <div class="border-b border-charcoal-brown-800 bg-grey-olive-900 p-6">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                            <span class="rounded-full bg-spicy-paprika-500/20 border border-spicy-paprika-500/40 px-3 py-0.5 font-mono text-xs font-bold text-spicy-paprika-300">Minggu ke-{{ $activeWeekData['week'] }}</span>
-                            <span class="text-xs font-semibold text-pearl-beige-300">{{ $activeWeekData['phase'] }}</span>
-                        </div>
-                        <h2 class="text-lg font-bold text-pearl-beige-50">{{ $activeWeekData['title'] }}</h2>
+                        <p class="text-xs font-medium text-spicy-paprika-300">Minggu {{ $activeWeekData['week'] }} • {{ $activeWeekData['phase'] }}</p>
+                        <h2 class="mt-1 text-lg font-bold text-pearl-beige-50">{{ $activeWeekData['title'] }}</h2>
                         <p class="mt-1 text-xs text-grey-olive-400 max-w-3xl">{{ $activeWeekData['summary'] }}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         @foreach($activeWeekData['divisions'] as $div)
-                            <a href="{{ route('divisions.show', $div->slug) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-900 px-3 py-1.5 text-xs font-semibold text-pearl-beige-50 hover:border-spicy-paprika-500 transition">
+                            <a href="{{ route('divisions.show', $div->slug) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-900 px-3 py-1.5 text-xs font-medium text-pearl-beige-50 hover:border-spicy-paprika-500 transition">
                                 <span class="h-2 w-2 rounded-full" style="background-color: {{ $div->color_hex }}"></span>
-                                {{ $div->code }} • {{ $div->short_name }}
+                                {{ $div->short_name }}
                             </a>
                         @endforeach
                     </div>
@@ -68,7 +65,7 @@
                                 @endif
                             </div>
                             <a href="{{ route('tasks.show', $task) }}" class="mt-1 block text-sm font-semibold text-pearl-beige-50 hover:text-spicy-paprika-300">{{ $task->title }}</a>
-                            <p class="mt-0.5 text-xs text-grey-olive-400"><strong class="text-grey-olive-300">Output diharapkan:</strong> {{ $task->expected_output }}</p>
+                            <p class="mt-0.5 text-xs text-grey-olive-400">{{ $task->expected_output }}</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             @if($task->aiAgent)
