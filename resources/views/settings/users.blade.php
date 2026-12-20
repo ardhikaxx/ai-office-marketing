@@ -3,7 +3,7 @@
 @section('title', 'Akun Administrator')
 
 @section('content')
-    <x-page-header title="Manajemen Akun Administrator" subtitle="Sistem menggunakan satu peran tunggal (Administrator) sehingga setiap akun yang terdaftar memiliki akses penuh ke seluruh proyek dan fitur." />
+    <x-page-header title="Manajemen Akun Administrator" subtitle="Kelola akun administrator dengan akses penuh." />
     @include('settings._nav')
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -30,8 +30,7 @@
                             <div>
                                 <p class="font-bold text-pearl-beige-50">
                                     {{ $u->name }}
-                                    <span class="ml-1 rounded bg-spicy-paprika-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-spicy-paprika-300">Administrator</span>
-                                    @if($u->id === auth()->id()) <span class="text-[10px] text-emerald-400">(Anda)</span> @endif
+                                    @if($u->id === auth()->id()) <span class="text-[11px] font-medium text-emerald-400">(Anda)</span> @endif
                                 </p>
                                 <p class="text-[11px] text-grey-olive-400">{{ $u->email }} • {{ $u->job_title ?: 'Administrator' }}</p>
                             </div>
