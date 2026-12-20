@@ -3,7 +3,7 @@
 @section('title', 'Profile Settings')
 
 @section('content')
-    <x-page-header title="Pengaturan Profil & Keamanan" subtitle="Kelola informasi akun, nomor kontak, dan kata sandi Anda." />
+    <x-page-header title="Profil & Keamanan" subtitle="Kelola informasi akun dan kata sandi." />
     @include('settings._nav')
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
