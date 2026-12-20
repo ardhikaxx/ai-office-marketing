@@ -29,20 +29,14 @@
         ::-webkit-scrollbar-track { background: var(--color-charcoal-brown-950); }
         ::-webkit-scrollbar-thumb { background: var(--color-charcoal-brown-700); border-radius: 999px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--color-dark-khaki-600); }
-        .sidebar-collapsed #app-sidebar { width: 4.75rem; }
+        .sidebar-collapsed #app-sidebar { width: 4.5rem; }
         .sidebar-collapsed .sidebar-label,
-        .sidebar-collapsed .sidebar-badge,
-        .sidebar-collapsed .sidebar-hint { display: none; }
+        .sidebar-collapsed .sidebar-badge { display: none; }
         .sidebar-collapsed .sidebar-link { justify-content: center; padding-left: 0; padding-right: 0; }
         @media (max-width: 1023px) {
             #app-sidebar { transform: translateX(-100%); }
             body.mobile-sidebar-open #app-sidebar { transform: translateX(0); }
         }
-        @keyframes tickerFade {
-            0% { opacity: 0; transform: translateY(4px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-        .ticker-animate { animation: tickerFade 0.35s ease-out; }
     </style>
     @stack('head')
 </head>
@@ -55,7 +49,7 @@
 <!-- Mobile Sidebar Backdrop -->
 <div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-charcoal-brown-950/75 backdrop-blur-xs lg:hidden" onclick="toggleMobileSidebar(false)"></div>
 
-<!-- Clean, Minimal Top Navigation Bar -->
+<!-- Minimal Top Navigation Bar -->
 <header class="fixed top-0 left-0 right-0 z-40 flex h-16 items-center justify-between border-b border-charcoal-brown-800 bg-grey-olive-900/95 px-4 sm:px-6 backdrop-blur-md">
     <div class="flex items-center gap-3 min-w-0">
         <button type="button" onclick="handleSidebarToggle()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-900 text-grey-olive-300 hover:border-spicy-paprika-500/60 hover:text-pearl-beige-50 transition cursor-pointer" title="Buka/Tutup Menu">
@@ -82,17 +76,10 @@
         @endisset
     </div>
 
-    <div class="flex items-center gap-2.5">
-        @isset($aiConnectionStatus)
-            <a href="{{ route('settings.ai') }}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition {{ $aiConnectionStatus['connected'] ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-pearl-beige-500/35 bg-pearl-beige-500/10 text-pearl-beige-200' }}" title="Status Koneksi AI">
-                <span class="h-2 w-2 rounded-full {{ $aiConnectionStatus['connected'] ? 'bg-emerald-400' : 'bg-pearl-beige-400' }}"></span>
-                <span>{{ $aiConnectionStatus['mode_label'] }}</span>
-            </a>
-        @endisset
-
+    <div class="flex items-center gap-2">
         <a href="{{ $isOffice3d ? route('dashboard') : route('office.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-spicy-paprika-500/15 border border-spicy-paprika-500/40 px-3 py-1.5 text-xs font-semibold text-spicy-paprika-300 hover:bg-spicy-paprika-600 hover:text-white transition">
             <i data-lucide="{{ $isOffice3d ? 'layout-dashboard' : 'box' }}" class="h-3.5 w-3.5"></i>
-            <span class="hidden sm:inline">{{ $isOffice3d ? 'Ringkasan 2D' : 'Kantor 3D' }}</span>
+            <span class="hidden sm:inline">{{ $isOffice3d ? 'Ringkasan' : 'Kantor 3D' }}</span>
         </a>
 
         <!-- Notification Bell -->
@@ -111,7 +98,7 @@
                     @if(($unreadNotificationsCount ?? 0) > 0)
                         <form method="POST" action="{{ route('notifications.read-all') }}">
                             @csrf
-                            <button type="submit" class="text-[11px] font-medium text-spicy-paprika-400 hover:text-spicy-paprika-300 cursor-pointer">Tandai semua dibaca</button>
+                            <button type="submit" class="text-[11px] font-medium text-spicy-paprika-400 hover:text-spicy-paprika-300 cursor-pointer">Tandai dibaca</button>
                         </form>
                     @endif
                 </div>
@@ -119,10 +106,10 @@
                     @forelse($recentNotifications ?? [] as $notif)
                         <div class="px-4 py-3 hover:bg-charcoal-brown-800/60 {{ $notif->is_read ? 'opacity-65' : 'bg-spicy-paprika-500/5' }}">
                             <a href="{{ $notif->action_url ?: route('dashboard') }}" class="text-xs font-semibold text-pearl-beige-50 hover:text-spicy-paprika-300 block">{{ $notif->title }}</a>
-                            <p class="mt-1 text-[11px] text-grey-olive-400">{{ $notif->message }}</p>
+                            <p class="mt-0.5 text-[11px] text-grey-olive-400">{{ $notif->message }}</p>
                         </div>
                     @empty
-                        <div class="px-4 py-8 text-center text-xs text-grey-olive-400">Belum ada notifikasi baru.</div>
+                        <div class="px-4 py-8 text-center text-xs text-grey-olive-400">Belum ada notifikasi.</div>
                     @endforelse
                 </div>
             </div>
@@ -139,13 +126,13 @@
             <div id="profile-dropdown" class="app-dropdown hidden absolute right-0 mt-2 w-52 rounded-2xl border border-charcoal-brown-700 bg-charcoal-brown-900 p-1.5 shadow-2xl z-50">
                 <div class="border-b border-charcoal-brown-800 px-3 py-2 mb-1">
                     <p class="text-xs font-semibold text-pearl-beige-50 truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-[11px] text-grey-olive-400">Administrator</p>
+                    <p class="text-[11px] text-grey-olive-400 truncate">{{ auth()->user()->email }}</p>
                 </div>
                 <a href="{{ route('settings.profile') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-grey-olive-300 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50">
                     <i data-lucide="user" class="h-3.5 w-3.5"></i> Profil Saya
                 </a>
                 <a href="{{ route('settings.project') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-grey-olive-300 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50">
-                    <i data-lucide="store" class="h-3.5 w-3.5"></i> Info Warung & Menu
+                    <i data-lucide="store" class="h-3.5 w-3.5"></i> Info Usaha & Menu
                 </a>
                 <a href="{{ route('settings.ai') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-grey-olive-300 hover:bg-charcoal-brown-800 hover:text-pearl-beige-50">
                     <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Pengaturan AI
@@ -162,20 +149,20 @@
     </div>
 </header>
 
-<!-- Simplified Left Sidebar: Only 8 Clear, Everyday-Language Menus! -->
-<aside id="app-sidebar" class="fixed top-16 bottom-9 left-0 z-40 w-60 border-r border-charcoal-brown-800 bg-grey-olive-900 transition-all duration-200 flex flex-col justify-between overflow-y-auto">
-    <nav class="p-3.5 space-y-1.5">
+<!-- Clean Left Sidebar -->
+<aside id="app-sidebar" class="fixed top-16 bottom-0 left-0 z-40 w-56 border-r border-charcoal-brown-800 bg-grey-olive-900 transition-all duration-200 flex flex-col justify-between overflow-y-auto">
+    <nav class="p-3 space-y-1">
         @php
             $navClass = fn (string|array $routes) => request()->routeIs($routes)
-                ? 'sidebar-link group flex items-center gap-3 rounded-xl bg-spicy-paprika-500/15 border border-spicy-paprika-500/40 px-3.5 py-2.5 text-[13px] font-semibold text-pearl-beige-50'
-                : 'sidebar-link group flex items-center gap-3 rounded-xl border border-transparent px-3.5 py-2.5 text-[13px] font-medium text-grey-olive-300 hover:bg-charcoal-brown-800/75 hover:text-pearl-beige-50 transition';
+                ? 'sidebar-link group flex items-center gap-3 rounded-xl bg-spicy-paprika-500/15 border border-spicy-paprika-500/35 px-3 py-2.5 text-[13px] font-semibold text-pearl-beige-50'
+                : 'sidebar-link group flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-[13px] font-medium text-grey-olive-300 hover:bg-charcoal-brown-800/75 hover:text-pearl-beige-50 transition';
             $navIconClass = fn (string|array $routes) => request()->routeIs($routes)
                 ? 'h-[18px] w-[18px] shrink-0 text-spicy-paprika-400'
                 : 'h-[18px] w-[18px] shrink-0 text-dark-khaki-400 group-hover:text-spicy-paprika-300 transition';
         @endphp
 
         @isset($activeProject)
-            <form method="POST" action="{{ route('projects.switch') }}" class="md:hidden mb-3">
+            <form method="POST" action="{{ route('projects.switch') }}" class="md:hidden mb-2.5">
                 @csrf
                 <select name="project_id" onchange="this.form.submit()" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-xs font-semibold text-pearl-beige-50">
                     @foreach($userProjects ?? [] as $proj)
@@ -195,9 +182,9 @@
             <span class="sidebar-label">Ringkasan</span>
         </a>
 
-        <a href="{{ route('agents.index') }}" class="{{ $navClass(['agents.*', 'divisions.*', 'chat.*']) }}" title="Tim AI & Divisi">
+        <a href="{{ route('agents.index') }}" class="{{ $navClass(['agents.*', 'divisions.*', 'chat.*']) }}" title="Tim AI">
             <i data-lucide="bot" class="{{ $navIconClass(['agents.*', 'divisions.*', 'chat.*']) }}"></i>
-            <span class="sidebar-label">Tim AI (7 Divisi)</span>
+            <span class="sidebar-label">Tim AI</span>
         </a>
 
         <a href="{{ route('tasks.index') }}" class="{{ $navClass(['tasks.*', 'timeline.*', 'ai-results.*']) }}" title="Tugas & Jadwal">
@@ -219,7 +206,7 @@
             <i data-lucide="shield-check" class="{{ $navIconClass('approvals.*') }}"></i>
             <span class="sidebar-label flex-1">Persetujuan</span>
             @if(($pendingApprovalsCount ?? 0) > 0)
-                <span class="sidebar-badge rounded-full bg-pearl-beige-500/20 border border-pearl-beige-400/40 px-2 py-0.5 text-[11px] font-bold text-pearl-beige-200">{{ $pendingApprovalsCount }}</span>
+                <span class="sidebar-badge rounded-full bg-pearl-beige-500/20 px-2 py-0.5 text-[11px] font-bold text-pearl-beige-200">{{ $pendingApprovalsCount }}</span>
             @endif
         </a>
 
@@ -229,27 +216,23 @@
         </a>
     </nav>
 
-    <!-- Bottom Settings Link + Friendly Quick Tip -->
-    <div class="p-3.5 border-t border-charcoal-brown-800/80 space-y-2">
+    <div class="p-3 border-t border-charcoal-brown-800/80">
         <a href="{{ route('settings.project') }}" class="{{ $navClass(['settings.*']) }}" title="Pengaturan">
             <i data-lucide="settings" class="{{ $navIconClass(['settings.*']) }}"></i>
             <span class="sidebar-label">Pengaturan</span>
         </a>
-        <div class="sidebar-hint rounded-xl border border-dark-khaki-800/80 bg-dark-khaki-950/90 px-3 py-2.5 text-[11px] text-grey-olive-300 leading-relaxed">
-            Bingung mulai dari mana? Buka <a href="{{ route('agents.chat', 'strategist') }}" class="font-semibold text-spicy-paprika-400 hover:text-spicy-paprika-300 hover:underline">Chat Strategist</a> dan tanyakan langsung.
-        </div>
     </div>
 </aside>
 
 <!-- Main Workspace Content -->
-<main id="app-main" class="pt-16 pb-9 lg:pl-60 transition-all duration-200 min-h-screen">
+<main id="app-main" class="pt-16 lg:pl-56 transition-all duration-200 min-h-screen">
     @if($isFullCanvas)
         @yield('content')
     @else
-        <div class="mx-auto max-w-[1320px] px-4 py-6 sm:px-7">
+        <div class="mx-auto max-w-[1280px] px-4 py-6 sm:px-7">
             @if($errors->any())
                 <div class="mb-5 rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
-                    <p class="font-semibold text-rose-300 mb-1">Mohon periksa kembali isian Anda:</p>
+                    <p class="font-semibold text-rose-300 mb-1">Periksa kembali isian Anda:</p>
                     <ul class="list-disc pl-5 space-y-0.5">
                         @foreach($errors->all() as $err)
                             <li>{{ $err }}</li>
@@ -262,25 +245,6 @@
         </div>
     @endif
 </main>
-
-<!-- Compact Bottom Activity Ticker & Live Clock -->
-<footer class="fixed bottom-0 left-0 right-0 z-30 flex h-9 items-center justify-between border-t border-charcoal-brown-800 bg-charcoal-brown-950/95 px-4 text-[11px] text-grey-olive-300 backdrop-blur-md">
-    <div class="flex items-center gap-2.5 min-w-0">
-        <span class="inline-flex shrink-0 items-center gap-1.5 text-emerald-400 font-semibold">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            Kantor Aktif
-        </span>
-        <span class="text-charcoal-brown-600">|</span>
-        <span id="office-activity-ticker" class="truncate text-grey-olive-300 ticker-animate">
-            {{ $officeActivityFeed[0] ?? 'Seluruh 7 AI Agent siap membantu aktivitas Digital Marketing Anda.' }}
-        </span>
-    </div>
-    <div class="hidden md:flex items-center gap-3 shrink-0 text-[11px] text-grey-olive-400">
-        <span id="live-office-clock" class="font-mono text-[10px] text-grey-olive-400">{{ now()->format('d M Y • H:i') }} WIB</span>
-        <span class="text-charcoal-brown-600">•</span>
-        <span class="text-[10px] text-dark-khaki-400">AI OFFICE MARKETING</span>
-    </div>
-</footer>
 
 <script>
     function initIcons() {
@@ -295,12 +259,12 @@
             document.body.classList.toggle('sidebar-collapsed');
             const main = document.getElementById('app-main');
             if (document.body.classList.contains('sidebar-collapsed')) {
-                main.classList.remove('lg:pl-60');
-                main.classList.add('lg:pl-[4.75rem]');
+                main.classList.remove('lg:pl-56');
+                main.classList.add('lg:pl-[4.5rem]');
                 localStorage.setItem('aom_sidebar_collapsed', '1');
             } else {
-                main.classList.remove('lg:pl-[4.75rem]');
-                main.classList.add('lg:pl-60');
+                main.classList.remove('lg:pl-[4.5rem]');
+                main.classList.add('lg:pl-56');
                 localStorage.setItem('aom_sidebar_collapsed', '0');
             }
             window.dispatchEvent(new Event('resize'));
@@ -318,8 +282,8 @@
     if (window.innerWidth >= 1024 && localStorage.getItem('aom_sidebar_collapsed') === '1') {
         document.body.classList.add('sidebar-collapsed');
         const main = document.getElementById('app-main');
-        main?.classList.remove('lg:pl-60');
-        main?.classList.add('lg:pl-[4.75rem]');
+        main?.classList.remove('lg:pl-56');
+        main?.classList.add('lg:pl-[4.5rem]');
     }
 
     function toggleDropdown(id) {
@@ -333,30 +297,6 @@
             document.querySelectorAll('.app-dropdown').forEach(el => el.classList.add('hidden'));
         }
     });
-
-    function updateOfficeClock() {
-        const el = document.getElementById('live-office-clock');
-        if (!el) return;
-        const formatter = new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit', month: 'short', year: 'numeric',
-            hour: '2-digit', minute: '2-digit', hour12: false
-        });
-        el.textContent = formatter.format(new Date()) + ' WIB';
-    }
-    setInterval(updateOfficeClock, 30000);
-    updateOfficeClock();
-
-    const activityMessages = @json($officeActivityFeed ?? ['Seluruh 7 AI Agent siap membantu aktivitas Digital Marketing Anda.']);
-    let activityIndex = 0;
-    setInterval(() => {
-        const el = document.getElementById('office-activity-ticker');
-        if (!el || activityMessages.length <= 1) return;
-        activityIndex = (activityIndex + 1) % activityMessages.length;
-        el.classList.remove('ticker-animate');
-        void el.offsetWidth;
-        el.textContent = activityMessages[activityIndex];
-        el.classList.add('ticker-animate');
-    }, 6000);
 
     window.AomToast = Swal.mixin({
         toast: true,
