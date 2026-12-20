@@ -4,22 +4,22 @@
 
 @section('content')
     <x-page-header
-        title="Target 3 Bulan & Baseline Minggu Pertama"
-        subtitle="Masukkan kondisi awal (baseline) bisnis Anda pada Minggu ke-1. Target omzet bulanan dihitung otomatis naik 30% dari baseline. Indikator tanpa baseline menampilkan status Menunggu Data Baseline."
+        title="Target & Baseline"
+        subtitle="Isi baseline Minggu 1; target omzet otomatis naik 30%."
         :simulation="$project->is_demo"
     >
         <a href="{{ route('agents.chat', 'strategist') }}" class="inline-flex items-center gap-2 rounded-xl border border-dark-khaki-500/40 bg-dark-khaki-700 px-4 py-2 text-xs font-semibold text-pearl-beige-50 hover:bg-dark-khaki-600 transition">
             <i data-lucide="sparkles" class="h-4 w-4 text-pearl-beige-300"></i>
-            Konsultasi Target ke Strategist
+            Konsultasi Strategist
         </a>
     </x-page-header>
 
     @include('partials.tabs-data')
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <x-stat-card label="Total Indikator Utama" :value="$targets->count()" subtext="Sesuai Framework 3 Bulan" icon="target" accent="blue" />
-        <x-stat-card label="Baseline Terisi" :value="$filledBaselineCount" subtext="Progres dihitung otomatis" icon="check-circle-2" accent="emerald" />
-        <x-stat-card label="Menunggu Data Baseline" :value="$waitingBaselineCount" subtext="Belum menampilkan % menyesatkan" icon="hourglass" accent="amber" />
+        <x-stat-card label="Indikator Utama" :value="$targets->count()" subtext="Framework 3 bulan" icon="target" accent="blue" />
+        <x-stat-card label="Baseline Terisi" :value="$filledBaselineCount" subtext="Progres aktif" icon="check-circle-2" accent="emerald" />
+        <x-stat-card label="Menunggu Baseline" :value="$waitingBaselineCount" subtext="Belum ada data awal" icon="hourglass" accent="amber" />
     </div>
 
     <form method="POST" action="{{ route('targets.update') }}" class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 overflow-hidden">
@@ -76,14 +76,9 @@
                             </td>
                             <td class="px-4 py-3.5 align-top">
                                 @if(! $hasBaseline)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-pearl-beige-400/35 bg-pearl-beige-500/15 px-2.5 py-1 text-[11px] font-semibold text-pearl-beige-200">
-                                        <i data-lucide="clock" class="h-3 w-3"></i>
-                                        Menunggu Data Baseline
-                                    </span>
+                                    <span class="text-[11px] font-medium text-pearl-beige-300">Menunggu Data Baseline</span>
                                 @elseif($pct === null)
-                                    <span class="inline-flex items-center gap-1 rounded-full border border-grey-olive-500/30 bg-grey-olive-500/10 px-2.5 py-1 text-[11px] text-grey-olive-300">
-                                        Belum Ada Capaian Aktual
-                                    </span>
+                                    <span class="text-[11px] text-grey-olive-400">Belum ada capaian</span>
                                 @else
                                     <div class="flex items-center justify-between text-[11px] mb-1">
                                         <span class="text-grey-olive-300">Tercapai</span>
@@ -103,10 +98,9 @@
             </table>
         </div>
 
-        <div class="border-t border-charcoal-brown-800 bg-grey-olive-900 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p class="text-xs text-grey-olive-400">Menyimpan data akan menandai nilai sebagai data aktual Anda dan menghitung ulang progres secara otomatis.</p>
+        <div class="border-t border-charcoal-brown-800 bg-grey-olive-900 px-6 py-4 flex justify-end">
             <button type="submit" class="rounded-xl bg-spicy-paprika-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-spicy-paprika-500 transition cursor-pointer">
-                Simpan Semua Target & Baseline
+                Simpan Perubahan
             </button>
         </div>
     </form>
