@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="KPI Tracker 12 Minggu & AI Analytics"
-        subtitle="Input data performa setiap hari Jumat. ROAS, Biaya per Pesanan, Konversi Klik ke Pesanan, dan % Omzet Sosmed dihitung otomatis aman dari pembagian nol."
+        title="KPI Mingguan"
+        subtitle="Catat performa mingguan setiap hari Jumat."
         :simulation="$project->is_demo"
     >
         <form method="POST" action="{{ route('kpis.ai-analyze') }}">
@@ -24,21 +24,18 @@
     @include('partials.tabs-data')
 
     @if(! empty($summary['low_roas_weeks']))
-        <div class="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 flex items-start gap-3">
-            <i data-lucide="alert-triangle" class="h-5 w-5 text-rose-400 shrink-0 mt-0.5"></i>
-            <div class="text-xs text-rose-200">
-                <p class="font-bold text-rose-300">Peringatan Evaluasi Iklan (ROAS &lt; 2x)</p>
-                <p class="mt-0.5">Terdeteksi minggu dengan ROAS di bawah 2x (Minggu ke-{{ implode(', ', $summary['low_roas_weeks']) }}). Acuan ROAS sehat minimal 3x — segera evaluasi materi iklan atau target audiens bersama Ads Specialist.</p>
-            </div>
+        <div class="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 flex items-center gap-3 text-xs text-rose-200">
+            <i data-lucide="alert-triangle" class="h-4 w-4 text-rose-400 shrink-0"></i>
+            <p><strong class="text-rose-300">ROAS &lt; 2x</strong> pada Minggu ke-{{ implode(', ', $summary['low_roas_weeks']) }}. Evaluasi iklan bersama Ads Specialist (acuan sehat &ge; 3x).</p>
         </div>
     @endif
 
     <!-- Summary Formula Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <x-stat-card label="ROAS Keseluruhan" :value="$summary['overall_roas'] . 'x'" subtext="Acuan sehat: >= 3.0x" icon="flame" :accent="$summary['overall_roas'] >= 3 ? 'emerald' : 'amber'" />
-        <x-stat-card label="Biaya per Pesanan Iklan" :value="'Rp' . number_format($summary['avg_cost_per_order'], 0, ',', '.')" subtext="Biaya Iklan / Pesanan Iklan" icon="badge-percent" accent="blue" />
-        <x-stat-card label="Konversi Klik ke Pesanan" :value="$summary['overall_conversion'] . '%'" subtext="Pesanan Sosmed / Klik WA" icon="mouse-pointer-click" accent="violet" />
-        <x-stat-card label="Porsi Omzet Sosmed/Online" :value="$summary['social_revenue_share'] . '%'" :subtext="'Rp' . number_format($summary['total_social_revenue'], 0, ',', '.') . ' / Rp' . number_format($summary['total_revenue'], 0, ',', '.')" icon="pie-chart" accent="cyan" />
+        <x-stat-card label="ROAS" :value="$summary['overall_roas'] . 'x'" subtext="Acuan sehat >= 3.0x" icon="flame" :accent="$summary['overall_roas'] >= 3 ? 'emerald' : 'amber'" />
+        <x-stat-card label="Biaya / Pesanan" :value="'Rp' . number_format($summary['avg_cost_per_order'], 0, ',', '.')" subtext="Dari iklan" icon="badge-percent" accent="blue" />
+        <x-stat-card label="Konversi Klik" :value="$summary['overall_conversion'] . '%'" subtext="Klik WA ke pesanan" icon="mouse-pointer-click" accent="violet" />
+        <x-stat-card label="Porsi Omzet Online" :value="$summary['social_revenue_share'] . '%'" :subtext="'Rp' . number_format($summary['total_social_revenue'], 0, ',', '.') . ' / Rp' . number_format($summary['total_revenue'], 0, ',', '.')" icon="pie-chart" accent="cyan" />
     </div>
 
     <!-- AI Analytics Result Box -->
@@ -47,9 +44,9 @@
             <div class="flex items-center justify-between mb-2">
                 <h2 class="text-sm font-bold text-pearl-beige-200 flex items-center gap-2">
                     <i data-lucide="bot" class="h-4 w-4 text-spicy-paprika-400"></i>
-                    Hasil Analisis AI Analytics Assistant (Ads Specialist)
+                    Analisis KPI AI
                 </h2>
-                <button type="button" onclick="copyTextToClipboard(document.getElementById('ai-kpi-output').innerText)" class="text-xs font-semibold text-spicy-paprika-400 hover:text-spicy-paprika-300 hover:underline cursor-pointer">Salin Hasil</button>
+                <button type="button" onclick="copyTextToClipboard(document.getElementById('ai-kpi-output').innerText)" class="text-xs font-semibold text-spicy-paprika-400 hover:text-spicy-paprika-300 hover:underline cursor-pointer">Salin</button>
             </div>
             <div id="ai-kpi-output" class="whitespace-pre-line text-xs text-charcoal-brown-200 leading-relaxed">{{ session('ai_kpi_analysis') ?: $latestAnalysis }}</div>
         </div>
@@ -58,20 +55,19 @@
     <!-- Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
         <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-            <h3 class="text-sm font-bold text-pearl-beige-50 mb-3">Tren Followers & Pesanan Online (12 Minggu)</h3>
+            <h3 class="text-sm font-bold text-pearl-beige-50 mb-3">Followers & Pesanan</h3>
             <div class="h-56"><canvas id="kpi-chart-growth"></canvas></div>
         </div>
         <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-            <h3 class="text-sm font-bold text-pearl-beige-50 mb-3">Tren Omzet Online & ROAS Iklan</h3>
+            <h3 class="text-sm font-bold text-pearl-beige-50 mb-3">Omzet Online & ROAS</h3>
             <div class="h-56"><canvas id="kpi-chart-roas"></canvas></div>
         </div>
     </div>
 
     <!-- 12-Week Matrix Table -->
     <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 overflow-hidden">
-        <div class="border-b border-charcoal-brown-800 bg-grey-olive-900 px-5 py-3.5 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-pearl-beige-50">Matriks KPI 12 Minggu (Input Setiap Hari Jumat)</h3>
-            <span class="text-[11px] text-grey-olive-400">Klik tombol "Edit M1–M12" pada baris untuk memperbarui angka mingguan</span>
+        <div class="border-b border-charcoal-brown-800 bg-grey-olive-900 px-5 py-3.5">
+            <h3 class="text-sm font-bold text-pearl-beige-50">Matriks KPI 12 Minggu</h3>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
