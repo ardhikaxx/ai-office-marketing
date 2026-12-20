@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header
         title="Kalender Konten"
-        subtitle="Atur jadwal posting mingguan & bulanan untuk Instagram, TikTok, Facebook, dan Website."
+        subtitle="Jadwal publikasi media sosial dan website."
     />
 
     @include('partials.tabs-content')
