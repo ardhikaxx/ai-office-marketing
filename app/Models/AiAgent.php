@@ -88,11 +88,11 @@ class AiAgent extends Model
     public function statusBadgeClasses(): string
     {
         return match ($this->status) {
-            'available' => 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-            'working' => 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-            'waiting_approval' => 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-            'offline' => 'bg-slate-500/15 text-slate-400 border-slate-500/30',
-            default => 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+            'available' => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            'working' => 'bg-pearl-beige-500/15 text-pearl-beige-200 border-pearl-beige-400/35',
+            'waiting_approval' => 'bg-dark-khaki-500/20 text-dark-khaki-200 border-dark-khaki-400/40',
+            'offline' => 'bg-grey-olive-500/15 text-grey-olive-300 border-grey-olive-500/30',
+            default => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         };
     }
 }
