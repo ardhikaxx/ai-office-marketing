@@ -34,8 +34,8 @@ export function initOffice3D(config) {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#090E1C');
-    scene.fog = new THREE.Fog('#090E1C', 45, 92);
+    scene.background = new THREE.Color('#131311');
+    scene.fog = new THREE.Fog('#131311', 45, 92);
 
     // 3. Camera & OrbitControls (Isometric / Third-Person Hybrid)
     const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 160);
@@ -50,11 +50,11 @@ export function initOffice3D(config) {
     controls.maxDistance = 54;
     controls.target.set(2.0, 0.5, 0);
 
-    // 4. Lighting (Modern Tech Startup Office Ambience)
-    const hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x0f172a, 0.9);
+    // 4. Lighting (Warm Architectural Studio Office Ambience)
+    const hemiLight = new THREE.HemisphereLight(0xf5f4f0, 0x1b1b18, 0.95);
     scene.add(hemiLight);
 
-    const mainDirLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+    const mainDirLight = new THREE.DirectionalLight(0xf6f6ee, 1.2);
     mainDirLight.position.set(16, 28, 18);
     mainDirLight.castShadow = true;
     mainDirLight.shadow.mapSize.width = 1024;
@@ -67,7 +67,7 @@ export function initOffice3D(config) {
     mainDirLight.shadow.camera.bottom = -22;
     scene.add(mainDirLight);
 
-    const accentFillLight = new THREE.DirectionalLight(0x7c3aed, 0.35);
+    const accentFillLight = new THREE.DirectionalLight(0xe0561f, 0.32);
     accentFillLight.position.set(-18, 14, -14);
     scene.add(accentFillLight);
 
@@ -77,12 +77,12 @@ export function initOffice3D(config) {
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#0F172A';
+        ctx.fillStyle = '#1b1b18';
         ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#1E293B';
+        ctx.strokeStyle = '#37372f';
         ctx.lineWidth = 2;
         ctx.strokeRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#17223B';
+        ctx.strokeStyle = '#262520';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(128, 0); ctx.lineTo(128, 256);
@@ -100,7 +100,7 @@ export function initOffice3D(config) {
         c.width = 512;
         c.height = 148;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#0D1426';
+        ctx.fillStyle = '#1b1b18';
         ctx.fillRect(0, 0, 512, 148);
         ctx.strokeStyle = accentColor;
         ctx.lineWidth = 8;
@@ -108,12 +108,12 @@ export function initOffice3D(config) {
         ctx.fillStyle = accentColor;
         ctx.fillRect(4, 4, 504, 18);
 
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#f6f6ee';
         ctx.font = 'bold 34px "Plus Jakarta Sans", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(title, 256, 74);
 
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#b9b7ac';
         ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
         ctx.fillText(subtitle, 256, 114);
         const tex = new THREE.CanvasTexture(c);
@@ -126,32 +126,32 @@ export function initOffice3D(config) {
         c.width = 512;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#0D1426';
+        ctx.fillStyle = '#1b1b18';
         ctx.fillRect(0, 0, 512, 256);
-        ctx.strokeStyle = '#3B82F6';
+        ctx.strokeStyle = '#e0561f';
         ctx.lineWidth = 6;
         ctx.strokeRect(4, 4, 504, 248);
 
-        ctx.fillStyle = '#38BDF8';
+        ctx.fillStyle = '#ed9978';
         ctx.font = 'bold 20px Arial, sans-serif';
         ctx.fillText('AI OFFICE MARKETING — PAPAN PROYEK', 28, 42);
 
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#f6f6ee';
         ctx.font = 'bold 30px Arial, sans-serif';
         ctx.fillText(String(info.name || '').slice(0, 26), 28, 92);
 
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#b9b7ac';
         ctx.font = '20px Arial, sans-serif';
         ctx.fillText(`Progres 93 Tugas: ${info.completed_tasks}/${info.total_tasks} Selesai (${info.progress_percent}%)`, 28, 140);
 
         // Progress Bar
-        ctx.fillStyle = '#1E293B';
+        ctx.fillStyle = '#37372f';
         ctx.fillRect(28, 162, 456, 26);
-        ctx.fillStyle = '#2563EB';
+        ctx.fillStyle = '#e0561f';
         const fillW = Math.max(8, Math.round(456 * ((info.progress_percent || 0) / 100)));
         ctx.fillRect(28, 162, fillW, 26);
 
-        ctx.fillStyle = '#CBD5E1';
+        ctx.fillStyle = '#d0cfc8';
         ctx.font = '18px Arial, sans-serif';
         ctx.fillText('Klik ruangan mana saja atau gerakkan avatar (WASD)', 28, 224);
 
@@ -173,7 +173,7 @@ export function initOffice3D(config) {
     scene.add(floorBase);
 
     // Subtle outer border trim
-    const outerRimMat = new THREE.MeshStandardMaterial({ color: 0x1e2d4f, roughness: 0.5, metalness: 0.3 });
+    const outerRimMat = new THREE.MeshStandardMaterial({ color: 0x37362f, roughness: 0.55, metalness: 0.25 });
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(OFFICE_W, 3.2, 0.3), outerRimMat);
     backWall.position.set(0, 1.6, -OFFICE_D / 2);
     backWall.receiveShadow = true;
@@ -188,38 +188,38 @@ export function initOffice3D(config) {
     scene.add(rightWall);
 
     // Central Walkway Corridor
-    const corridorMat = new THREE.MeshStandardMaterial({ color: 0x16223d, roughness: 0.65 });
+    const corridorMat = new THREE.MeshStandardMaterial({ color: 0x1f1c14, roughness: 0.68 });
     const mainCorridor = new THREE.Mesh(new THREE.BoxGeometry(OFFICE_W - 2, 0.04, 4.4), corridorMat);
     mainCorridor.position.set(0, 0.02, 0);
     mainCorridor.receiveShadow = true;
     scene.add(mainCorridor);
 
-    // Electric-blue guide strips along corridor
-    const stripMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 0.5 });
+    // Warm Spicy Paprika guide strips along corridor
+    const stripMat = new THREE.MeshStandardMaterial({ color: 0xe0561f, emissive: 0xb44418, emissiveIntensity: 0.55 });
     const stripN = new THREE.Mesh(new THREE.BoxGeometry(OFFICE_W - 4, 0.05, 0.09), stripMat);
     stripN.position.set(0, 0.03, -2.2);
     const stripS = stripN.clone();
     stripS.position.set(0, 0.03, 2.2);
     scene.add(stripN, stripS);
 
-    // 7. Decorative Potted Plant Factory
+    // 7. Decorative Potted Plant Factory (Terracotta Pots & Olive Foliage)
     function createPlant(x, z) {
         const g = new THREE.Group();
         const pot = new THREE.Mesh(
             new THREE.CylinderGeometry(0.32, 0.24, 0.5, 8),
-            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+            new THREE.MeshStandardMaterial({ color: 0x873312, roughness: 0.65 })
         );
         pot.position.y = 0.25;
         pot.castShadow = true;
         const foliage1 = new THREE.Mesh(
             new THREE.DodecahedronGeometry(0.45, 0),
-            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.7 })
+            new THREE.MeshStandardMaterial({ color: 0x646435, roughness: 0.7 })
         );
         foliage1.position.y = 0.85;
         foliage1.castShadow = true;
         const foliage2 = new THREE.Mesh(
             new THREE.DodecahedronGeometry(0.32, 0),
-            new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.7 })
+            new THREE.MeshStandardMaterial({ color: 0x868646, roughness: 0.7 })
         );
         foliage2.position.set(0.18, 1.12, 0.1);
         g.add(pot, foliage1, foliage2);
@@ -243,14 +243,14 @@ export function initOffice3D(config) {
     const hubGroup = new THREE.Group();
     const meetingCarpet = new THREE.Mesh(
         new THREE.BoxGeometry(6.8, 0.05, 3.6),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        new THREE.MeshStandardMaterial({ color: 0x1f1c14, roughness: 0.85 })
     );
     meetingCarpet.position.set(-6.5, 0.025, 0);
     hubGroup.add(meetingCarpet);
 
     const meetingTable = new THREE.Mesh(
         new THREE.BoxGeometry(3.4, 0.14, 1.6),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0x5c543d, roughness: 0.45, metalness: 0.15 })
     );
     meetingTable.position.set(-6.5, 0.76, 0);
     meetingTable.castShadow = true;
@@ -258,7 +258,7 @@ export function initOffice3D(config) {
 
     const tableLeg = new THREE.Mesh(
         new THREE.CylinderGeometry(0.25, 0.35, 0.72, 10),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+        new THREE.MeshStandardMaterial({ color: 0x37372f })
     );
     tableLeg.position.set(-6.5, 0.36, 0);
     hubGroup.add(tableLeg);
@@ -267,7 +267,7 @@ export function initOffice3D(config) {
     [[-7.5, -1.15], [-5.5, -1.15], [-7.5, 1.15], [-5.5, 1.15]].forEach(([cx, cz]) => {
         const chair = new THREE.Mesh(
             new THREE.BoxGeometry(0.55, 0.48, 0.55),
-            new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 })
+            new THREE.MeshStandardMaterial({ color: 0xb44418, roughness: 0.6 })
         );
         chair.position.set(cx, 0.28, cz);
         chair.castShadow = true;
@@ -277,7 +277,7 @@ export function initOffice3D(config) {
     // Central Project Info Board (right-center)
     const boardStand = new THREE.Mesh(
         new THREE.BoxGeometry(4.4, 2.2, 0.18),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.25 })
+        new THREE.MeshStandardMaterial({ color: 0x37372f, metalness: 0.25 })
     );
     boardStand.position.set(6.5, 1.65, 0);
     boardStand.castShadow = true;
@@ -310,15 +310,15 @@ export function initOffice3D(config) {
     const animatedAgents = [];
 
     const STATUS_COLORS = {
-        available: 0x10b981,
-        working: 0xf59e0b,
-        waiting_approval: 0x8b5cf6,
-        offline: 0x64748b,
+        available: 0x34d399,
+        working: 0xcaca9b,
+        waiting_approval: 0xada385,
+        offline: 0x8a8775,
     };
 
     roomsData.forEach((room, index) => {
         const roomGroup = new THREE.Group();
-        const accentHex = new THREE.Color(room.color_hex || '#3B82F6');
+        const accentHex = new THREE.Color(room.color_hex || '#E0561F');
         const isNorth = room.z < 0;
         const roomW = 8.0;
         const roomD = 7.4;
@@ -326,7 +326,7 @@ export function initOffice3D(config) {
         // Room floor mat
         const mat = new THREE.Mesh(
             new THREE.BoxGeometry(roomW, 0.08, roomD),
-            new THREE.MeshStandardMaterial({ color: 0x131d36, roughness: 0.75 })
+            new THREE.MeshStandardMaterial({ color: 0x1c1b17, roughness: 0.75 })
         );
         mat.position.set(room.x, 0.04, room.z);
         mat.receiveShadow = true;
@@ -342,15 +342,15 @@ export function initOffice3D(config) {
         borderStrip.position.set(room.x, 0.05, room.z + (isNorth ? roomD / 2 : -roomD / 2));
         roomGroup.add(borderStrip);
 
-        // Glass Partition Walls (left & right sides + partial front glass leaving doorway)
+        // Glass Partition Walls (warm smoked glass + charcoal-brown frames)
         const glassMat = new THREE.MeshPhysicalMaterial({
-            color: 0x93c5fd,
+            color: 0xd6d1c2,
             transparent: true,
-            opacity: 0.16,
+            opacity: 0.15,
             roughness: 0.15,
             metalness: 0.1,
         });
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0x243253, metalness: 0.35, roughness: 0.45 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x525247, metalness: 0.3, roughness: 0.45 });
 
         const sideWallL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, roomD), glassMat);
         sideWallL.position.set(room.x - roomW / 2, 1.2, room.z);
@@ -368,8 +368,8 @@ export function initOffice3D(config) {
         const leadAgentName = roomAgents.length > 1
             ? `${roomAgents.length} AI Agent Aktif`
             : (roomAgents[0]?.name || 'AI Agent');
-        const signFaceMat = new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, leadAgentName, room.color_hex || '#3B82F6') });
-        const signSideMat = new THREE.MeshStandardMaterial({ color: 0x0d1426, roughness: 0.5 });
+        const signFaceMat = new THREE.MeshBasicMaterial({ map: createSignTexture(room.short_name, leadAgentName, room.color_hex || '#E0561F') });
+        const signSideMat = new THREE.MeshStandardMaterial({ color: 0x1b1b18, roughness: 0.5 });
         const signMesh = new THREE.Mesh(
             new THREE.BoxGeometry(4.6, 1.25, 0.12),
             [signSideMat, signSideMat, signSideMat, signSideMat, signFaceMat, signFaceMat]
@@ -415,13 +415,13 @@ export function initOffice3D(config) {
             const slot = slotCoords[agIdx];
             const ax = room.x + slot.ox;
             const deskZ = room.z + slot.oz;
-            const agColor = new THREE.Color(ag.avatar_color || room.color_hex || '#3B82F6');
+            const agColor = new THREE.Color(ag.avatar_color || room.color_hex || '#E0561F');
             const deskW = 2.75 * slot.scale;
             const deskD = 1.25 * slot.scale;
 
             const deskTop = new THREE.Mesh(
                 new THREE.BoxGeometry(deskW, 0.12, deskD),
-                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 })
+                new THREE.MeshStandardMaterial({ color: 0x3d3829, roughness: 0.5, metalness: 0.1 })
             );
             deskTop.position.set(ax, 0.85, deskZ);
             deskTop.castShadow = true;
@@ -440,7 +440,7 @@ export function initOffice3D(config) {
             const monOffsetZ = isNorth ? 0.22 * slot.scale : -0.22 * slot.scale;
             const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), frameMat);
             monitorStand.position.set(ax, 1.05, deskZ + monOffsetZ);
-            const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.15 * slot.scale, 0.66 * slot.scale, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.15 * slot.scale, 0.66 * slot.scale, 0.08), new THREE.MeshStandardMaterial({ color: 0x131311 }));
             monitorFrame.position.set(ax, 1.38, deskZ + monOffsetZ);
             monitorFrame.castShadow = true;
 
@@ -459,7 +459,7 @@ export function initOffice3D(config) {
 
             // Working activity halo ring around this agent's desk
             const workRingMat = new THREE.MeshBasicMaterial({
-                color: 0xf59e0b,
+                color: 0xe0561f,
                 transparent: true,
                 opacity: ag.status === 'working' ? 0.65 : 0.0,
                 side: THREE.DoubleSide,
@@ -471,7 +471,7 @@ export function initOffice3D(config) {
 
             // Office Chair
             const chairZ = deskZ + (isNorth ? -0.82 * slot.scale : 0.82 * slot.scale);
-            const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.14, 0.68 * slot.scale), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+            const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.14, 0.68 * slot.scale), new THREE.MeshStandardMaterial({ color: 0x535146 }));
             chairSeat.position.set(ax, 0.52, chairZ);
             const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.68 * slot.scale, 0.76 * slot.scale, 0.13), new THREE.MeshStandardMaterial({ color: agColor, roughness: 0.6 }));
             chairBack.position.set(ax, 0.9, chairZ + (isNorth ? -0.28 * slot.scale : 0.28 * slot.scale));
@@ -488,14 +488,14 @@ export function initOffice3D(config) {
 
             const head = new THREE.Mesh(
                 new THREE.SphereGeometry(0.26, 12, 12),
-                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+                new THREE.MeshStandardMaterial({ color: 0xf5f4f0, roughness: 0.4 })
             );
             head.position.y = 1.56;
             head.castShadow = true;
 
             const visor = new THREE.Mesh(
                 new THREE.BoxGeometry(0.36, 0.11, 0.14),
-                new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: agColor, emissiveIntensity: 0.6 })
+                new THREE.MeshStandardMaterial({ color: 0x131311, emissive: agColor, emissiveIntensity: 0.6 })
             );
             visor.position.set(0, 1.58, isNorth ? 0.21 : -0.21);
 
@@ -508,8 +508,8 @@ export function initOffice3D(config) {
 
             const initStatus = ag.status || 'available';
             const statusOrbMat = new THREE.MeshStandardMaterial({
-                color: STATUS_COLORS[initStatus] || 0x10b981,
-                emissive: STATUS_COLORS[initStatus] || 0x10b981,
+                color: STATUS_COLORS[initStatus] || 0x34d399,
+                emissive: STATUS_COLORS[initStatus] || 0x34d399,
                 emissiveIntensity: 0.9,
             });
             const statusOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), statusOrbMat);
@@ -541,9 +541,9 @@ export function initOffice3D(config) {
         });
 
         // Corner decor plant inside room
-        const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.38, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.38, 8), new THREE.MeshStandardMaterial({ color: 0x873312 }));
         miniPot.position.set(room.x + 3.25, 0.22, room.z + (isNorth ? -2.8 : 2.8));
-        const miniLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+        const miniLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x868646 }));
         miniLeaf.position.set(room.x + 3.25, 0.62, room.z + (isNorth ? -2.8 : 2.8));
         roomGroup.add(miniPot, miniLeaf);
 
@@ -585,27 +585,27 @@ export function initOffice3D(config) {
     const player = new THREE.Group();
     const playerBody = new THREE.Mesh(
         new THREE.CylinderGeometry(0.28, 0.35, 0.95, 10),
-        new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+        new THREE.MeshStandardMaterial({ color: 0xe0561f, roughness: 0.38 })
     );
     playerBody.position.y = 0.85;
     playerBody.castShadow = true;
 
     const playerJacketTrim = new THREE.Mesh(
         new THREE.BoxGeometry(0.18, 0.72, 0.56),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+        new THREE.MeshStandardMaterial({ color: 0xf6f6ee })
     );
     playerJacketTrim.position.y = 0.88;
 
     const playerHead = new THREE.Mesh(
         new THREE.SphereGeometry(0.28, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 })
+        new THREE.MeshStandardMaterial({ color: 0xebe8e0, roughness: 0.5 })
     );
     playerHead.position.y = 1.58;
     playerHead.castShadow = true;
 
     const playerRing = new THREE.Mesh(
         new THREE.RingGeometry(0.48, 0.64, 24),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0xe7774b, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
     );
     playerRing.rotation.x = -Math.PI / 2;
     playerRing.position.y = 0.08;
@@ -802,7 +802,7 @@ export function initOffice3D(config) {
                 const liveAg = bySlug.get(av.agentSlug);
                 if (!liveAg) return;
                 av.status = liveAg.status;
-                const col = STATUS_COLORS[liveAg.status] || 0x10b981;
+                const col = STATUS_COLORS[liveAg.status] || 0x34d399;
                 av.statusOrbMat.color.setHex(col);
                 av.statusOrbMat.emissive.setHex(col);
                 av.screenMat.emissiveIntensity = liveAg.status === 'working' ? 1.1 : 0.4;
