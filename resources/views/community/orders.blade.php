@@ -4,17 +4,17 @@
 
 @section('content')
     <x-page-header
-        title="Pesanan Online & Medsos"
-        subtitle="Catat pesanan dari WhatsApp, Instagram, TikTok, GoFood, GrabFood, dan ShopeeFood."
+        title="Pesanan Online"
+        subtitle="Rekap pesanan dari WhatsApp, media sosial, dan aplikasi antar."
         :simulation="$project->is_demo"
     />
 
     @include('partials.tabs-data')
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <x-stat-card label="Total Pesanan Tercatat" :value="$summary['count']" subtext="Seluruh kanal media sosial & pesan antar" icon="shopping-bag" accent="blue" />
-        <x-stat-card label="Omzet Pesanan Tercatat" :value="'Rp' . number_format($summary['revenue'], 0, ',', '.')" subtext="Tidak termasuk pesanan dibatalkan" icon="banknote" accent="emerald" />
-        <x-stat-card label="Kanal Aktif" :value="$summary['by_source']->count() . ' Kanal'" subtext="WA, IG, GoFood, GrabFood, ShopeeFood" icon="share-2" accent="amber" />
+        <x-stat-card label="Total Pesanan" :value="$summary['count']" subtext="Semua kanal" icon="shopping-bag" accent="blue" />
+        <x-stat-card label="Total Omzet" :value="'Rp' . number_format($summary['revenue'], 0, ',', '.')" subtext="Pesanan aktif" icon="banknote" accent="emerald" />
+        <x-stat-card label="Kanal Aktif" :value="$summary['by_source']->count() . ' Kanal'" subtext="Sumber pesanan" icon="share-2" accent="amber" />
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -64,7 +64,7 @@
                             <tr class="hover:bg-charcoal-brown-800/40">
                                 <td class="px-4 py-3 font-mono whitespace-nowrap"><span class="text-spicy-paprika-400">{{ $ord->order_code }}</span><span class="block text-[10px] text-grey-olive-400">{{ $ord->order_date->format('d M Y') }}</span></td>
                                 <td class="px-4 py-3"><p class="font-semibold text-pearl-beige-50">{{ $ord->customer_name }}</p><p class="text-[11px] text-grey-olive-400">{{ $ord->menu_items }} ({{ $ord->quantity }} item)</p></td>
-                                <td class="px-4 py-3"><span class="rounded bg-charcoal-brown-800 px-2 py-0.5 text-[11px] text-pearl-beige-200">{{ $ord->source }}</span></td>
+                                <td class="px-4 py-3 text-pearl-beige-200">{{ $ord->source }}</td>
                                 <td class="px-4 py-3 font-mono font-semibold text-emerald-300 whitespace-nowrap">Rp{{ number_format((float) $ord->total_amount, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3">
                                     <form method="POST" action="{{ route('orders.update', $ord) }}">
