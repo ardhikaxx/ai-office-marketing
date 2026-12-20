@@ -4,17 +4,17 @@
 
 @section('content')
     <x-page-header
-        title="Kemitraan & Kolaborasi"
-        subtitle="Catat calon mitra food blogger, micro-influencer, kampus, dan kantor lengkap dengan pesan penawaran AI."
+        title="Kemitraan"
+        subtitle="Kelola calon mitra, penawaran AI, dan estimasi ROI."
         :simulation="$project->is_demo"
     />
 
     @include('partials.tabs-content')
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <x-stat-card label="Total Mitra Tercatat" :value="$partners->count()" subtext="Influencer, komunitas, kampus & kantor" icon="handshake" accent="cyan" />
-        <x-stat-card label="Total Biaya Kolaborasi" :value="'Rp' . number_format($totalCollabCost, 0, ',', '.')" subtext="Barter & fee kolaborasi" icon="wallet" accent="amber" />
-        <x-stat-card label="Estimasi Omzet Mitra" :value="'Rp' . number_format($totalEstRevenue, 0, ',', '.')" :subtext="$totalCollabCost > 0 ? 'Estimasi ROI: ' . round((($totalEstRevenue - $totalCollabCost) / $totalCollabCost) * 100, 1) . '%' : 'Tambahkan biaya untuk hitung ROI'" icon="trending-up" accent="emerald" />
+        <x-stat-card label="Total Mitra" :value="$partners->count()" subtext="Mitra tercatat" icon="handshake" accent="cyan" />
+        <x-stat-card label="Biaya Kolaborasi" :value="'Rp' . number_format($totalCollabCost, 0, ',', '.')" subtext="Barter & kolaborasi" icon="wallet" accent="amber" />
+        <x-stat-card label="Estimasi Omzet" :value="'Rp' . number_format($totalEstRevenue, 0, ',', '.')" :subtext="$totalCollabCost > 0 ? 'Est. ROI ' . round((($totalEstRevenue - $totalCollabCost) / $totalCollabCost) * 100, 1) . '%' : 'Belum ada biaya'" icon="trending-up" accent="emerald" />
     </div>
 
     @if(session('partner_outreach'))
@@ -55,9 +55,14 @@
                 <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5 text-xs">
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="rounded bg-pearl-beige-500/15 px-2 py-0.5 text-[10px] font-semibold text-pearl-beige-200">{{ $partner->category }}</span>
-                                <span class="font-mono text-[11px] text-grey-olive-400">{{ $partner->social_handle }} @if($partner->followers_count) • {{ number_format($partner->followers_count) }} followers @endif</span>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-grey-olive-400">
+                                <span class="font-medium text-pearl-beige-200">{{ $partner->category }}</span>
+                                @if($partner->social_handle)
+                                    <span class="font-mono">• {{ $partner->social_handle }}</span>
+                                @endif
+                                @if($partner->followers_count)
+                                    <span>• {{ number_format($partner->followers_count) }} followers</span>
+                                @endif
                             </div>
                             <h3 class="mt-1 text-sm font-bold text-pearl-beige-50">{{ $partner->name }}</h3>
                             <p class="text-grey-olive-400">Kontak: {{ $partner->contact_info ?: '-' }}</p>
