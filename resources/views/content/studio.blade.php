@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Content Studio — Buat Konten AI"
-        subtitle="Cukup isi nama menu, harga, dan promo — Content Planner akan membuatkan caption dan ide konten siap pakai."
+        title="Content Studio"
+        subtitle="Buat caption dan ide konten otomatis dengan AI."
     />
 
     @include('partials.tabs-content')
@@ -13,11 +13,10 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
         <!-- AI Content Generator Form -->
         <div class="lg:col-span-7 rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-            <h2 class="text-sm font-bold text-pearl-beige-50 mb-1 flex items-center gap-2">
+            <h2 class="text-sm font-bold text-pearl-beige-50 mb-4 flex items-center gap-2">
                 <i data-lucide="sparkles" class="h-4 w-4 text-spicy-paprika-400"></i>
-                Generator Konten Otomatis (Content Planner)
+                Generator Konten AI
             </h2>
-            <p class="text-[11px] text-grey-olive-400 mb-4">Cukup isi menu, harga, dan jenis promo. AI menyusun caption sesuai formula Hook, Cerita/Manfaat, Penawaran, CTA, dan Hashtag.</p>
 
             <form method="POST" action="{{ route('content.studio.generate') }}" class="space-y-3 text-xs">
                 @csrf
@@ -91,12 +90,11 @@
         <!-- Right: 5 Content Pillar Distribution + AI Idea Generator -->
         <div class="lg:col-span-5 space-y-5">
             <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-                <h3 class="text-sm font-bold text-pearl-beige-50 mb-2">AI Idea Generator (5 Content Pillar)</h3>
-                <p class="text-[11px] text-grey-olive-400 mb-3">Hasilkan 10 ide konten segar lengkap dengan Hook 3 detik pertama.</p>
+                <h3 class="text-sm font-bold text-pearl-beige-50 mb-3">Generator Ide Konten</h3>
                 <form method="POST" action="{{ route('content.studio.ideas') }}" class="flex gap-2 text-xs">
                     @csrf
                     <select name="pillar" class="flex-1 rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50">
-                        <option value="Semua 5 Content Pillar">Semua 5 Content Pillar</option>
+                        <option value="Semua 5 Content Pillar">Semua Pilar</option>
                         @foreach(\App\Models\Content::PILLARS as $pil => $pct)
                             <option value="{{ $pil }}">{{ $pil }} ({{ $pct }}%)</option>
                         @endforeach
@@ -110,7 +108,7 @@
             </div>
 
             <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
-                <h3 class="text-xs font-bold text-pearl-beige-50 mb-3">Sebaran Konten Tersimpan per Pilar</h3>
+                <h3 class="text-xs font-bold text-pearl-beige-50 mb-3">Sebaran per Pilar</h3>
                 <div class="space-y-2 text-xs">
                     @foreach(\App\Models\Content::PILLARS as $pil => $pct)
                         <div class="flex items-center justify-between">
@@ -136,7 +134,7 @@
     <!-- Saved Contents Library -->
     <div class="rounded-2xl border border-charcoal-brown-800 bg-charcoal-brown-900 p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <h2 class="text-sm font-bold text-pearl-beige-50">Pustaka Konten Tersimpan</h2>
+            <h2 class="text-sm font-bold text-pearl-beige-50">Pustaka Konten</h2>
             <form method="GET" action="{{ route('content.studio') }}" class="flex flex-wrap gap-2 text-xs">
                 <select name="platform" onchange="this.form.submit()" class="rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-2.5 py-1.5 text-pearl-beige-50">
                     <option value="">Semua Platform</option>
