@@ -94,8 +94,8 @@ class TaskController extends Controller
 
         $tasks = $query->orderBy('task_number')->get();
         $columns = [
-            'belum_mulai' => ['label' => 'Belum Mulai', 'color' => 'border-slate-500/40', 'items' => $tasks->where('status', 'belum_mulai')->values()],
-            'proses' => ['label' => 'Proses', 'color' => 'border-blue-500/40', 'items' => $tasks->where('status', 'proses')->values()],
+            'belum_mulai' => ['label' => 'Belum Mulai', 'color' => 'border-grey-olive-500/40', 'items' => $tasks->where('status', 'belum_mulai')->values()],
+            'proses' => ['label' => 'Proses', 'color' => 'border-spicy-paprika-500/45', 'items' => $tasks->where('status', 'proses')->values()],
             'terkendala' => ['label' => 'Terkendala', 'color' => 'border-rose-500/40', 'items' => $tasks->where('status', 'terkendala')->values()],
             'selesai' => ['label' => 'Selesai', 'color' => 'border-emerald-500/40', 'items' => $tasks->where('status', 'selesai')->values()],
         ];
