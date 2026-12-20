@@ -27,7 +27,7 @@ class UserFactory extends Factory
             'role' => 'admin',
             'phone' => fake()->phoneNumber(),
             'job_title' => 'Administrator',
-            'avatar_color' => '#2563EB',
+            'avatar_color' => '#B44418',
             'theme_preference' => 'dark',
             'is_active' => true,
             'remember_token' => Str::random(10),
