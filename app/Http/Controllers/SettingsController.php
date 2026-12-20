@@ -300,7 +300,7 @@ class SettingsController extends Controller
             'role' => 'admin',
             'job_title' => ($validated['job_title'] ?? null) ?: 'Administrator',
             'password' => Hash::make($validated['password']),
-            'avatar_color' => '#2563EB',
+            'avatar_color' => '#B44418',
             'is_active' => true,
             'active_project_id' => $project->id,
         ]);
