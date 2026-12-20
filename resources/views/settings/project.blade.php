@@ -4,8 +4,8 @@
 
 @section('content')
     <x-page-header
-        title="Pengaturan Proyek & Profil Usaha"
-        subtitle="Seluruh 7 AI Agent membaca profil warung, jam operasional, USP, dan daftar menu dari halaman ini secara otomatis."
+        title="Proyek & Usaha"
+        subtitle="Profil usaha dan daftar menu yang dibaca oleh tim AI."
         :simulation="$project->is_demo"
     >
         <button type="button" onclick="document.getElementById('modal-new-project').classList.remove('hidden')" class="inline-flex items-center gap-2 rounded-xl bg-spicy-paprika-600 px-4 py-2 text-xs font-semibold text-white hover:bg-spicy-paprika-500 cursor-pointer transition">
@@ -78,7 +78,7 @@
                             <div>
                                 <p class="font-semibold text-pearl-beige-50">
                                     {{ $m->name }}
-                                    @if($m->is_bestseller)<span class="ml-1 rounded bg-pearl-beige-500/15 px-1.5 py-0.5 text-[10px] text-pearl-beige-200">Bestseller</span>@endif
+                                    @if($m->is_bestseller)<span class="ml-1 text-[11px] font-medium text-pearl-beige-300">• Terlaris</span>@endif
                                 </p>
                                 <p class="text-[11px] text-grey-olive-400">{{ $m->category }} • <span class="font-mono text-emerald-300">Rp{{ number_format((float) $m->price, 0, ',', '.') }}</span> @if($m->marginPercent() !== null) • Margin {{ $m->marginPercent() }}% @endif</p>
                             </div>
@@ -98,8 +98,8 @@
     <!-- Modal Buat Proyek Baru -->
     <div id="modal-new-project" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-charcoal-brown-950/80 p-4 backdrop-blur-xs">
         <div class="w-full max-w-md rounded-2xl border border-charcoal-brown-700 bg-charcoal-brown-900 p-6 text-xs shadow-2xl">
-            <h2 class="text-base font-bold text-pearl-beige-50 mb-2">Buat Proyek Digital Marketing Baru</h2>
-            <p class="text-grey-olive-400 mb-4">Proyek baru otomatis dibuatkan 7 ruangan divisi, 7 AI Agent, 93 tugas framework 12 minggu, dan slot KPI.</p>
+            <h2 class="text-base font-bold text-pearl-beige-50 mb-1.5">Buat Proyek Baru</h2>
+            <p class="text-grey-olive-400 mb-4">Otomatis membuat 7 divisi, 7 AI Agent, 93 tugas, dan slot KPI.</p>
             <form method="POST" action="{{ route('settings.project.store') }}" class="space-y-3">
                 @csrf
                 <div><label class="block text-grey-olive-300 mb-1">Nama Usaha / Proyek</label><input type="text" name="name" required placeholder="Contoh: Warung Soto Betawi Maju" class="w-full rounded-xl border border-charcoal-brown-800 bg-charcoal-brown-950 px-3 py-2 text-pearl-beige-50 placeholder-grey-olive-500"></div>
